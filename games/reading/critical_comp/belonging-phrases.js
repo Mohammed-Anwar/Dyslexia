@@ -1,13 +1,25 @@
 /**
  * Game: The Intruder (Identifying Sentences that Do Not Belong)
- * Filename: the_intruder.js
+ * Filename: belonging-phrases.js
  * Logic: Read a short passage and identify the "intruder" sentence that doesn't fit the topic.
  * Dyslexia Focus: Sustained attention and topical cohesion.
+ *
+ * Scoring: 10 points for finding the intruder on the first try, 5 points if the passage needed mistakes, 0 if skipped.
+ * Mistakes: each tap on a sentence that belongs to the topic. Stored per level in `mistakes` (never shown in the UI).
+ * Randomness: the order of the sentences inside a passage is shuffled; the order of the passages is fixed.
  */
 
 (function() {
     let levelIndex = 0;
+    let currentStage = null;
     let score = 0;
+    let answered = false;        // true once the intruder is found (blocks double answers)
+    let advanceTimer = null;
+
+    const POINTS_FIRST_TRY = 10;
+    const POINTS_AFTER_MISTAKE = 5;
+    let trackingFinished = false;  // finish() and the completion popup run only once per session
+    const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
 
     const gameData = [
         {
@@ -19,7 +31,8 @@
                 { text: "Finally, bake the cookies in the oven for ten minutes.", belongs: true }
             ],
             hint: "One sentence is talking about transportation instead of food!",
-            explanation: "The bicycle sentence doesn't fit! We are talking about baking cookies."
+            explanation: "The bicycle sentence doesn't fit! We are talking about baking cookies.",
+            instruction: "Read the passage about baking cookies. Tap the sentence that does not belong."
         },
         {
             topic: "The Ocean",
@@ -30,7 +43,8 @@
                 { text: "I need to buy new batteries for my flashlight.", belongs: false }
             ],
             hint: "Which sentence has nothing to do with the sea?",
-            explanation: "Batteries don't belong in a story about the ocean!"
+            explanation: "Batteries don't belong in a story about the ocean!",
+            instruction: "Read the passage about the ocean. Tap the sentence that does not belong."
         },
         {
             topic: "Playing Soccer",
@@ -41,7 +55,8 @@
                 { text: "The referee blew the whistle to start the game.", belongs: true }
             ],
             hint: "Is there an animal hiding in this sports story?",
-            explanation: "Penguins are cool, but they aren't part of a soccer game!"
+            explanation: "Penguins are cool, but they aren't part of a soccer game!",
+            instruction: "Read the passage about playing soccer. Tap the sentence that does not belong."
         },
         {
             topic: "Brushing Your Teeth",
@@ -52,7 +67,8 @@
                 { text: "Rinse your mouth with water when you are finished.", belongs: true }
             ],
             hint: "Does a squirrel help you clean your teeth?",
-            explanation: "The squirrel sentence is the intruder!"
+            explanation: "The squirrel sentence is the intruder!",
+            instruction: "Read the passage about brushing your teeth. Tap the sentence that does not belong."
         },
         {
             topic: "Outer Space",
@@ -63,41 +79,85 @@
                 { text: "Stars are massive balls of burning gas.", belongs: true }
             ],
             hint: "Find the sentence that belongs in a building, not in space.",
-            explanation: "The library is on Earth, not in outer space!"
+            explanation: "The library is on Earth, not in outer space!",
+            instruction: "Read the passage about outer space. Tap the sentence that does not belong."
         }
     ];
+
+    // Mistakes per level: index = level, value = wrong taps on that level (not shown in the UI)
+    let mistakes = new Array(gameData.length).fill(0);
+
+    function resetGame() {
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+        levelIndex = 0;
+        score = 0;
+        answered = false;
+        mistakes = new Array(gameData.length).fill(0);
+        trackingFinished = false;
+    }
+
+    function speakInstruction() {
+        if (window.GameHub && gameData[levelIndex]) {
+            window.GameHub.speak(gameData[levelIndex].instruction);
+        }
+    }
+
+    function finishGame() {
+        if (trackingFinished) return;
+        trackingFinished = true;
+        tracker()?.finish();
+        const max = gameData.length * POINTS_FIRST_TRY;
+        if (window.GameHub?.showComplete) {
+            window.GameHub.showComplete("Topical Expert!", `Score: ${score} out of ${max}. You're great at finding the intruder!`);
+        }
+    }
+
+    function advance() {
+        if (levelIndex >= gameData.length - 1) {
+            levelIndex = gameData.length;
+            finishGame();
+            return;
+        }
+        tracker()?.flush();
+        levelIndex++;
+        answered = false;
+        renderLevel(currentStage);
+    }
 
     window.initGame = function(containerId) {
         currentStage = document.getElementById(containerId);
         if (!currentStage) return;
-        levelIndex = 0;
-        score = 0;
+        resetGame();
+        tracker()?.start({
+            gameCode: currentStage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+            roundCount: gameData.length,
+            gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+        });
+        if (window.GameHub) window.GameHub.addTool('🔊 Listen', speakInstruction);
         renderLevel(currentStage);
     };
-    // --- ADD THESE TWO FUNCTIONS ---
+
+    // Header "Next" button (skipping a passage gives 0 points for it)
     function nextRound() {
-        levelIndex++;
-        if (levelIndex >= gameData.length) {
-            if (window.GameHub?.showComplete) {
-                window.GameHub.showComplete("Topical Expert!", `Score: ${score}. You're great at finding the intruder!`);
-            }
-        } else {
-            renderLevel(currentStage);
-        }
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+        advance();
     }
 
-    function previousRound() {
-        if (levelIndex > 0) {
-            levelIndex--;
-            renderLevel(currentStage);
+    // Fisher-Yates shuffle (used only to mix the sentences inside one passage)
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
         }
+        return array;
     }
 
     function renderLevel(stage) {
+        tracker()?.setCurrentRound(levelIndex + 1);
         const data = gameData[levelIndex];
-        
-        // Shuffle sentences for each play
-        const shuffledSentences = [...data.sentences].sort(() => Math.random() - 0.5);
+        const shuffledSentences = shuffleArray([...data.sentences]);
 
         stage.innerHTML = `
             <style>
@@ -179,14 +239,14 @@
             <div class="intruder-container">
                 <div class="header-stats">
                     <span>Passage: ${levelIndex + 1} / ${gameData.length}</span>
-                    <span>Score: ${score}</span>
+                    <span>Score: <b id="score-value">${score}</b></span>
                 </div>
 
                 <div class="topic-header">Topic: ${data.topic}</div>
 
                 <div class="passage-box" id="passage">
-                    ${shuffledSentences.map((s, idx) => `
-                        <div class="sentence-card" data-index="${idx}" onclick="checkSentence(${idx}, ${s.belongs})">
+                    ${shuffledSentences.map(s => `
+                        <div class="sentence-card" data-belongs="${s.belongs}">
                             <span class="intruder-icon">🔍</span>
                             <span>${s.text}</span>
                         </div>
@@ -197,43 +257,57 @@
             </div>
         `;
 
-        window.checkSentence = (idx, belongs) => {
-            const cards = document.querySelectorAll('.sentence-card');
-            const feedback = document.getElementById('feedback');
-            const selectedCard = cards[idx];
+        const passage = document.getElementById('passage');
+        const feedback = document.getElementById('feedback');
 
-            if (!belongs) {
-                // Correctly identified the intruder
-                score++;
-                selectedCard.classList.add('correct');
-                selectedCard.querySelector('.intruder-icon').innerText = "🚫";
-                feedback.style.color = "#2F855A";
-                feedback.innerHTML = `Great catch! ${data.explanation}`;
-                
-                document.getElementById('passage').style.pointerEvents = 'none';
+        passage.querySelectorAll('.sentence-card').forEach(card => {
+            card.addEventListener('click', () => {
+                if (answered) return;
+                const belongs = card.dataset.belongs === 'true';
 
-                if (window.GameHub) {
-                    window.GameHub.playSound('correct');
-                    // Get coordinates for VFX
-                    const rect = selectedCard.getBoundingClientRect();
-                    window.GameHub.triggerVFX(rect.left + rect.width/2, rect.top + rect.height/2);
+                if (belongs) {
+                    // Tapped a sentence that DOES belong: a mistake
+                    mistakes[levelIndex]++;
+                    tracker()?.mistake(levelIndex + 1);
+                    card.classList.add('wrong');
+                    feedback.style.color = "#C53030";
+                    feedback.innerHTML = `Wait, that sentence fits the topic! ${data.hint}`;
+
+                    if (window.GameHub) window.GameHub.playSound('wrong');
+
+                    setTimeout(() => card.classList.remove('wrong'), 1000);
+                } else {
+                    // Correctly identified the intruder
+                    answered = true;
+                    const earned = mistakes[levelIndex] === 0 ? POINTS_FIRST_TRY : POINTS_AFTER_MISTAKE;
+                    score += earned;
+                    document.getElementById('score-value').textContent = score;
+
+                    card.classList.add('correct');
+                    card.querySelector('.intruder-icon').innerText = "🚫";
+                    feedback.style.color = "#2F855A";
+                    feedback.innerHTML = `Great catch! ${data.explanation}`;
+
+                    passage.style.pointerEvents = 'none';
+
+                    if (window.GameHub) {
+                        window.GameHub.playSound('correct');
+                        const rect = card.getBoundingClientRect();
+                        window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                    }
+
+                    advanceTimer = setTimeout(() => { advanceTimer = null; advance(); }, 2500);
                 }
+            });
+        });
 
-                setTimeout(nextRound, 2500);
-            } else {
-                // Tapped a sentence that DOES belong
-                selectedCard.classList.add('wrong');
-                feedback.style.color = "#C53030";
-                feedback.innerHTML = `Wait, that sentence fits the topic! ${data.hint}`;
-                
-                if (window.GameHub) window.GameHub.playSound('wrong');
-                
-                setTimeout(() => {
-                    selectedCard.classList.remove('wrong');
-                }, 1000);
-            }
-        };
+        speakInstruction();
     }
-window.nextRound = nextRound;
-window.previousRound = previousRound;
+
+    window.nextRound = nextRound;
+    window.getGameResults = () => ({
+        score,
+        maxScore: gameData.length * POINTS_FIRST_TRY,
+        mistakes: [...mistakes]
+    });
 })();

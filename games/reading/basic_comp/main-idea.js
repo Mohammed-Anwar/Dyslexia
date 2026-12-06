@@ -1,28 +1,24 @@
 /**
 Game: The Umbrella (Identifying the Main Idea)
-Filename: the_umbrella.js
+Filename: main-idea.js
 Logic: Select the 'main idea' image or word that covers the supporting details/clues.
 Dyslexia Focus: Synthesizing information, identifying hierarchy, and reducing reading load via TTS.
+
+Scoring: 10 points per round, minus 2 per mistake (never below 0).
+Mistake: tapping an option that is not the main idea.
 */
 (function() {
+const GAME_ID = 'main-idea';
+const MAX_POINTS = 10;
+const PENALTY = 2;
+
 let levelIndex = 0;
 let score = 0;
 let currentStage = null;
+let levelLocked = false;
+let pendingTimer = null;
 
- window.speakText = function(text) {
-     if (window.GameHub && typeof window.GameHub.speak === 'function') {
-         window.GameHub.speak(text, 'en-US');
-     }
- };
-
- function shuffleArray(array) {
-     const newArray = [...array];
-     for (let i = newArray.length - 1; i > 0; i--) {
-         const j = Math.floor(Math.random() * (i + 1));
-         [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
-     }
-     return newArray;
- }
+const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
 
  const gameData = [
      { type: "visual", details: ["🍎", "🍌", "🍇"], options: [ { icon: "🍎", label: "Just an Apple", isMain: false }, { icon: "🧺", label: "Fruit", isMain: true }, { icon: "🥦", label: "Vegetables", isMain: false } ], instruction: "Look at the Apple, Banana, and Grapes. Which 'Umbrella' covers them all?" },
@@ -35,28 +31,56 @@ let currentStage = null;
      { type: "text", clues: [ "He wears a white coat.", "He works in a hospital.", "He helps sick people." ], options: [ { icon: "👨‍⚕️", label: "A doctor", isMain: true }, { icon: "🧑‍🌾", label: "A farmer", isMain: false }, { icon: "👨‍✈️", label: "A pilot", isMain: false } ], instruction: "Who is this person?" }
  ];
 
+// mistakes[level] = wrong option taps in that round. Hidden from the UI, read by the tracker.
+let mistakes = gameData.map(() => 0);
+let completed = gameData.map(() => false);
+
+function sfx(type) { if (window.GameHub) window.GameHub.playSound(type); }
+function vfx(x, y) { if (window.GameHub && x !== undefined) window.GameHub.triggerVFX(x, y); }
+function speak(text) { if (window.GameHub) window.GameHub.speak(text, 'en-US'); }
+function levelPoints() { return Math.max(0, MAX_POINTS - PENALTY * mistakes[levelIndex]); }
+function updateScoreUI() { const el = document.getElementById('score-val'); if (el) el.textContent = score; }
+function reportStats(finished) {
+    window.dispatchEvent(new CustomEvent('game:stats', { detail: { game: GAME_ID, score, mistakes: [...mistakes], finished } }));
+}
+window.getGameStats = () => ({ game: GAME_ID, score, mistakes: [...mistakes] });
+
+// Used by the clue "listen" buttons
+window.speakText = function(text) { speak(text); };
+
  window.initGame = function(containerId) {
      currentStage = document.getElementById(containerId);
      if (!currentStage) return;
+     clearTimeout(pendingTimer);
      levelIndex = 0;
      score = 0;
+     mistakes = gameData.map(() => 0);
+     completed = gameData.map(() => false);
+     tracker()?.start({
+       gameCode: currentStage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+       roundCount: gameData.length,
+       gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+     });
      renderLevel(currentStage);
  };
 
  function renderLevel(stage) {
      const data = gameData[levelIndex];
+     if (!data) return;
+     tracker()?.setCurrentRound(levelIndex + 1);
+     levelLocked = completed[levelIndex];
+
      let detailsContent = '';
      if (data.type === "visual") {
          detailsContent = `<div class="details-row">${data.details.map(d => `<div class="detail-item">${d}</div>`).join('')}</div>`;
      } else if (data.type === "text") {
          detailsContent = `<div class="clues-container">${data.clues.map((clue, index) => `<div class="clue-box"><span class="clue-number">${index + 1}.</span><span class="clue-text">${clue}</span><button class="tts-button" onclick="window.speakText('${clue.replace(/'/g, "\\'")}')" aria-label="Listen to clue">🔊</button></div>`).join('')}</div>`;
      }
-     
+
      stage.innerHTML = `
          <style>
              .umbrella-container { display: flex; flex-direction: column; align-items: center; gap: 35px; padding: 30px 20px; font-family: 'Segoe UI', system-ui, sans-serif; }
              .header-stats { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 500px; font-weight: bold; color: #4A5568; margin-bottom: 10px; }
-             .instruction-box { background: #EBF4FF; border-left: 5px solid #3182CE; padding: 20px; border-radius: 8px; text-align: center; font-size: 1.1rem; color: #2C5282; max-width: 500px; width: 100%; margin-top: 10px; }
              .details-row { display: flex; gap: 20px; background: #F7FAFC; padding: 25px; border-radius: 20px; border: 2px solid #EDF2F7; margin: 15px 0; }
              .detail-item { font-size: 4rem; background: white; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
              .clues-container { display: flex; flex-direction: column; gap: 15px; width: 100%; max-width: 500px; margin: 15px 0; }
@@ -73,52 +97,60 @@ let currentStage = null;
              .option-card.wrong { background: #FED7D7; border-color: #F56565; }
              .option-icon { font-size: 3rem; }
              .option-label { font-weight: bold; color: #4A5568; font-size: 0.95rem; text-align: center; }
-             .umbrella-svg { width: 60px; height: 60px; fill: #3182CE; margin-bottom: -20px; }
+             .listen-btn { background: #4299E1; color: white; border: none; border-radius: 20px; padding: 6px 14px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+             .listen-btn:active { transform: scale(0.96); }
          </style>
          <div class="umbrella-container">
              <div class="header-stats">
-                 <button id="prev-btn" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color:#4A5568; visibility: ${levelIndex > 0 ? 'visible' : 'hidden'};">⬅️ Previous</button>
                  <span title="${data.instruction}">Round: ${levelIndex + 1} / ${gameData.length}</span>
-                 <span>Score: ${score}</span>
+                 <button id="listen-btn" class="listen-btn">🔊 Listen</button>
+                 <span>Score: <b id="score-val">${score}</b></span>
              </div>
-             
              ${detailsContent}
              <div class="options-container" id="options"></div>
          </div>
      `;
-     
-     const prevBtn = document.getElementById('prev-btn');
-     if (prevBtn) prevBtn.onclick = previousRound;
+
+     document.getElementById('listen-btn').onclick = () => speak(data.instruction);
 
      const optionsDiv = document.getElementById('options');
-     const randomizedOptions = shuffleArray(data.options);
-     randomizedOptions.forEach(opt => {
+     data.options.forEach(opt => {
          const card = document.createElement('div');
          card.className = 'option-card';
          card.innerHTML = `<div class="option-icon">${opt.icon}</div><div class="option-label">${opt.label}</div>`;
          card.onclick = (e) => {
+             if (levelLocked) return;
              if (opt.isMain) {
-                 score++;
+                 levelLocked = true;
+                 completed[levelIndex] = true;
                  card.classList.add('correct');
-                 if (window.GameHub) {
-                     window.GameHub.playSound('correct');
-                     window.GameHub.triggerVFX(e.clientX, e.clientY);
-                 }
-                 optionsDiv.style.pointerEvents = 'none';
-                 setTimeout(nextRound, 1500);
+                 score += levelPoints();
+                 updateScoreUI();
+                 reportStats(false);
+                 sfx('correct');
+                 vfx(e.clientX, e.clientY);
+                 pendingTimer = setTimeout(nextRound, 1500);
              } else {
-                 if (window.GameHub) window.GameHub.playSound('wrong');
+                 mistakes[levelIndex]++;
+                 tracker()?.mistake(levelIndex + 1);
+                 sfx('wrong');
                  card.classList.add('wrong');
                  setTimeout(() => card.classList.remove('wrong'), 500);
              }
          };
          optionsDiv.appendChild(card);
      });
+
+     speak(data.instruction);
  }
 
  function nextRound() {
+     clearTimeout(pendingTimer);
+     const isLast = levelIndex >= gameData.length - 1;
+     if (isLast) tracker()?.finish(); else tracker()?.flush();
      levelIndex++;
      if (levelIndex >= gameData.length) {
+         reportStats(true);
          if (window.GameHub?.showComplete) {
              window.GameHub.showComplete("The Big Picture!", `Final Score: ${score}. You're a Main Idea Master!`);
          } else {
@@ -131,11 +163,11 @@ let currentStage = null;
 
  function previousRound() {
      if (levelIndex > 0) {
+         clearTimeout(pendingTimer);
          levelIndex--;
          renderLevel(currentStage);
      }
  }
  window.nextRound = nextRound;
-    window.previousRound = previousRound;
+ window.previousRound = previousRound;
 })();
-

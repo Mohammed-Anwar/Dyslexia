@@ -2,165 +2,301 @@
 window.initGame = function (stageId) {
   const currentStage = document.getElementById(stageId);
   if (!currentStage) return;
-  
+
+  const POINTS_PER_LEVEL = 10;
+
   const gameData = [
-    // --- Phase 1: Story Structure (gameData 1-5) ---
-    { phase: 1, type: 'unscramble', storyTitle: "The Growing Plant ", panels: ["🌱 ", "🌤️💧 ", "🌸 "], sentences: [ { text: "Finally, it becomes a beautiful flower. ", order: 3 }, { text: "First, I plant a small seed. ", order: 1 }, { text: "Then, the rain falls. ", order: 2 } ] },
-    { phase: 1, type: 'unscramble', storyTitle: "The Butterfly ", panels: ["🐛 ", "🛏️ ", "🦋 "], sentences: [ { text: "Then, it sleeps in a small bed. ", order: 2 }, { text: "Finally, it becomes a butterfly. ", order: 3 }, { text: "First, the caterpillar eats leaves. ", order: 1 } ] },
-    { phase: 1, type: 'unscramble', storyTitle: "Baking a Cake ", panels: ["🌾 ", "🔥 ", "🎂 "], sentences: [ { text: "Finally, we eat the yummy cake. ", order: 3 }, { text: "First, we mix flour and eggs. ", order: 1 }, { text: "Then, we bake it in the oven. ", order: 2 } ] },
-    { phase: 1, type: 'unscramble', storyTitle: "The Soccer Game ", panels: ["👦 ", "⚽ ", "🏆 "], sentences: [ { text: "Finally, he wins a big trophy. ", order: 3 }, { text: "First, the boy goes to the club. ", order: 1 }, { text: "Then, he plays soccer very well. ", order: 2 } ] },
-    { phase: 1, type: 'unscramble', storyTitle: "The Hungry Bird ", panels: ["🐤 ", "🪱 ", "😊 "], sentences: [ { text: "Finally, it is full and happy. ", order: 3 }, { text: "First, the bird is very hungry. ", order: 1 }, { text: "Then, it finds a worm to eat. ", order: 2 } ] },
-    // --- Phase 2: Guided Story Completion (gameData 6-10) ---
-    { phase: 2, type: 'typing', storyTitle: "Winning the Trophy", panels: ["👦", "⚽", "🏆"], textParts: ["First, the ", " goes to the club. Then, he plays ", " very well. Finally, he wins a big ", "."], blanks: [ { answer: "boy", hint: "👦" }, { answer: "soccer", hint: "⚽" }, { answer: "trophy", hint: "🏆" } ] },
-    { phase: 2, type: 'typing', storyTitle: "The Hungry Bird", panels: ["🐤", "🪱", "😊"], textParts: ["First, the ", " is very hungry. Then, it finds a ", " to eat. Finally, it is full and ", "."], blanks: [ { answer: "bird", hint: "🐤" }, { answer: "worm", hint: "🪱" }, { answer: "happy", hint: "😊" } ] },
-    { phase: 2, type: 'typing', storyTitle: "Building a Sandcastle", panels: ["⛱️", "👧", "🏰"], textParts: ["First, the girl goes to the ", ". Then, she builds a sand", " with her hands. Finally, she has a beautiful ", "."], blanks: [ { answer: "beach", hint: "⛱️" }, { answer: "castle", hint: "🏰" }, { answer: "castle", hint: "🏰" } ] },
-    { phase: 2, type: 'typing', storyTitle: "The Lost Dog", panels: ["🐕", "❓", "🏠"], textParts: ["First, the dog is ", ". Then, he cries because he is lost. Finally, a boy takes him ", "."], blanks: [ { answer: "lost", hint: "🐕" }, { answer: "home", hint: "🏠" } ] },
-    { phase: 2, type: 'typing', storyTitle: "Making Lemonade", panels: ["🍋", "🥤", "😋"], textParts: ["First, we squeeze the ", ". Then, we add water and sugar. Finally, we drink cold ", "."], blanks: [ { answer: "lemons", hint: "🍋" }, { answer: "lemonade", hint: "🥤" } ] },
-    // --- Phase 3: Independent Story Writing (gameData 11-15) ---
-    { phase: 3, type: 'writing', storyTitle: "The Lost Dog", panels: ["🐕", "❓", "🏠"], wordBank: ["First", "Then", "Finally", "dog", "lost", "walks", "cries", "boy", "finds", "home", "happy"], requiredKeywords: ["dog", "lost", "home"] },
-    { phase: 3, type: 'writing', storyTitle: "Building a Sandcastle", panels: ["🏖️", "👧🏰", "⭐"], wordBank: ["First", "Then", "Finally", "beach", "sand", "castle", "girl", "builds", "beautiful", "big"], requiredKeywords: ["beach", "sand", "castle"] },
-    { phase: 3, type: 'writing', storyTitle: "Sick and Better", panels: ["👧", "👨‍⚕️💊", "🎈"], wordBank: ["First", "Then", "Finally", "sick", "bed", "doctor", "medicine", "better", "plays", "happy"], requiredKeywords: ["sick", "doctor", "better"] },
-    { phase: 3, type: 'writing', storyTitle: "The Trip", panels: ["🧳", "✈️", "🏖️☀️"], wordBank: ["First", "Then", "Finally", "pack", "bag", "plane", "fly", "beach", "sun", "vacation"], requiredKeywords: ["plane", "beach", "vacation"] },
-    { phase: 3, type: 'writing', storyTitle: "The Treasure Hunt", panels: ["🗺️", "🚢", "💰"], wordBank: ["First", "Then", "Finally", "map", "treasure", "ship", "sail", "find", "gold", "chest"], requiredKeywords: ["treasure", "ship", "gold"] }
+    // --- Phase 1: Put the story in order (Levels 1-5) ---
+    { phase: 1, title: "The Growing Plant", instruction: "Put the sentences in order to tell the story of The Growing Plant.",
+      panels: ["🌱", "🌤️💧", "🌸"],
+      sentences: ["First, I plant a small seed.", "Then, the rain falls.", "Finally, it becomes a beautiful flower."],
+      scrambled: ["Finally, it becomes a beautiful flower.", "First, I plant a small seed.", "Then, the rain falls."] },
+    { phase: 1, title: "The Butterfly", instruction: "Put the sentences in order to tell the story of The Butterfly.",
+      panels: ["🐛", "🛏️", "🦋"],
+      sentences: ["First, the caterpillar eats leaves.", "Then, it sleeps in a small bed.", "Finally, it becomes a butterfly."],
+      scrambled: ["Then, it sleeps in a small bed.", "Finally, it becomes a butterfly.", "First, the caterpillar eats leaves."] },
+    { phase: 1, title: "Baking a Cake", instruction: "Put the sentences in order to tell the story of Baking a Cake.",
+      panels: ["🌾", "🔥", "🎂"],
+      sentences: ["First, we mix flour and eggs.", "Then, we bake it in the oven.", "Finally, we eat the yummy cake."],
+      scrambled: ["Finally, we eat the yummy cake.", "First, we mix flour and eggs.", "Then, we bake it in the oven."] },
+    { phase: 1, title: "The Soccer Game", instruction: "Put the sentences in order to tell the story of The Soccer Game.",
+      panels: ["👦", "⚽", "🏆"],
+      sentences: ["First, the boy goes to the club.", "Then, he plays soccer very well.", "Finally, he wins a big trophy."],
+      scrambled: ["Then, he plays soccer very well.", "Finally, he wins a big trophy.", "First, the boy goes to the club."] },
+    { phase: 1, title: "The Hungry Bird", instruction: "Put the sentences in order to tell the story of The Hungry Bird.",
+      panels: ["🐤", "🪱", "😊"],
+      sentences: ["First, the bird is very hungry.", "Then, it finds a worm to eat.", "Finally, it is full and happy."],
+      scrambled: ["Finally, it is full and happy.", "First, the bird is very hungry.", "Then, it finds a worm to eat."] },
+
+    // --- Phase 2: Complete the story (Levels 6-10) ---
+    { phase: 2, title: "Winning the Trophy", instruction: "Type the missing words to finish the story: Winning the Trophy.",
+      panels: ["👦", "⚽", "🏆"],
+      textParts: ["First, the ", " goes to the club. Then, he plays ", " very well. Finally, he wins a big ", "."],
+      blanks: [{ answer: "boy", hint: "👦" }, { answer: "soccer", hint: "⚽" }, { answer: "trophy", hint: "🏆" }] },
+    { phase: 2, title: "The Hungry Bird", instruction: "Type the missing words to finish the story: The Hungry Bird.",
+      panels: ["🐤", "🪱", "😊"],
+      textParts: ["First, the ", " is very hungry. Then, it finds a ", " to eat. Finally, it is full and ", "."],
+      blanks: [{ answer: "bird", hint: "🐤" }, { answer: "worm", hint: "🪱" }, { answer: "happy", hint: "😊" }] },
+    { phase: 2, title: "Building a Sandcastle", instruction: "Type the missing words to finish the story: Building a Sandcastle.",
+      panels: ["⛱️", "👧", "🏰"],
+      textParts: ["First, the girl goes to the ", ". Then, she builds a sand", " with her hands. Finally, she has a beautiful ", "."],
+      blanks: [{ answer: "beach", hint: "⛱️" }, { answer: "castle", hint: "🏰" }, { answer: "castle", hint: "🏰" }] },
+    { phase: 2, title: "The Lost Dog", instruction: "Type the missing words to finish the story: The Lost Dog.",
+      panels: ["🐕", "❓", "🏠"],
+      textParts: ["First, the dog is ", ". Then, he cries because he is lost. Finally, a boy takes him ", "."],
+      blanks: [{ answer: "lost", hint: "🐕" }, { answer: "home", hint: "🏠" }] },
+    { phase: 2, title: "Making Lemonade", instruction: "Type the missing words to finish the story: Making Lemonade.",
+      panels: ["🍋", "🥤", "😋"],
+      textParts: ["First, we squeeze the ", ". Then, we add water and sugar. Finally, we drink cold ", "."],
+      blanks: [{ answer: "lemons", hint: "🍋" }, { answer: "lemonade", hint: "🥤" }] },
+
+    // --- Phase 3: Write your story (Levels 11-15) ---
+    { phase: 3, title: "The Lost Dog", instruction: "Write a short story about The Lost Dog. Use the word bank.",
+      panels: ["🐕", "❓", "🏠"],
+      wordBank: ["First", "Then", "Finally", "dog", "lost", "walks", "cries", "boy", "finds", "home", "happy"],
+      requiredKeywords: ["dog", "lost", "home"] },
+    { phase: 3, title: "Building a Sandcastle", instruction: "Write a short story about Building a Sandcastle. Use the word bank.",
+      panels: ["🏖️", "👧🏰", "⭐"],
+      wordBank: ["First", "Then", "Finally", "beach", "sand", "castle", "girl", "builds", "beautiful", "big"],
+      requiredKeywords: ["beach", "sand", "castle"] },
+    { phase: 3, title: "Sick and Better", instruction: "Write a short story about a girl who is sick and better. Use the word bank.",
+      panels: ["👧", "👨‍⚕️💊", "🎈"],
+      wordBank: ["First", "Then", "Finally", "sick", "bed", "doctor", "medicine", "better", "plays", "happy"],
+      requiredKeywords: ["sick", "doctor", "better"] },
+    { phase: 3, title: "The Trip", instruction: "Write a short story about a trip. Use the word bank.",
+      panels: ["🧳", "✈️", "🏖️☀️"],
+      wordBank: ["First", "Then", "Finally", "pack", "bag", "plane", "fly", "beach", "sun", "vacation"],
+      requiredKeywords: ["plane", "beach", "vacation"] },
+    { phase: 3, title: "The Treasure Hunt", instruction: "Write a short story about The Treasure Hunt. Use the word bank.",
+      panels: ["🗺️", "🚢", "💰"],
+      wordBank: ["First", "Then", "Finally", "map", "treasure", "ship", "sail", "find", "gold", "chest"],
+      requiredKeywords: ["treasure", "ship", "gold"] }
   ];
 
+  const TOTAL = gameData.length;
   let levelIndex = 0;
-  let currentOrder = [];
-  let isDragging = false;
+  let mistakes = new Array(TOTAL).fill(0);   // one slot per level, never shown in the UI
+  let score = 0;
+  let placed = [];                           // phase 1: scrambled indexes placed on the pages, in order
+  let locked = false;
 
-  function speakText(text) {
-    const cleanText = String(text || '').replace(/[^\w\s?.]/g, '').trim();
-    if (window.GameHub && typeof window.GameHub.speak === 'function' && cleanText) {
-      window.GameHub.speak(cleanText, 'en-US');
-    }
+  const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
+  tracker()?.start({
+    gameCode: currentStage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+    roundCount: TOTAL,
+    gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+  });
+
+  function say(text) {
+    if (window.GameHub && text) window.GameHub.speak(text, 'en-US');
   }
 
-  function launchConfetti() {
-    const colors = ['#4A90E2', '#48BB78', '#F6E05E', '#F56565', '#9F7AEA'];
-    const confettiCount = 150;
-    for (let i = 0; i < confettiCount; i++) {
-      setTimeout(() => {
-        const confetti = document.createElement('div');
-        confetti.style.position = 'fixed';
-        confetti.style.width = Math.random() * 10 + 5 + 'px';
-        confetti.style.height = Math.random() * 10 + 5 + 'px';
-        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-        confetti.style.left = Math.random() * 100 + 'vw';
-        confetti.style.top = '-20px';
-        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
-        confetti.style.zIndex = '9999';
-        confetti.style.pointerEvents = 'none';
-        document.body.appendChild(confetti);
-        const duration = Math.random() * 3 + 2;
-        const rotation = Math.random() * 360;
-        confetti.animate([
-          { transform: `translateY(0) rotate(0deg)`, opacity: 1 },
-          { transform: `translateY(${window.innerHeight}px) rotate(${rotation}deg)`, opacity: 0 }
-        ], {
-          duration: duration * 1000,
-          easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
-        }).onfinish = () => confetti.remove();
-      }, i * 20);
-    }
+  function shake(el) {
+    if (!el) return;
+    el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 400);
   }
 
-  function renderStoryPages(stage) {
-    const container = stage.querySelector('#story-pages');
-    if (!container) return;
-    container.innerHTML = '';
-    if (currentOrder.length === 0) {
-      return;
-    }
-    const sortedSentences = [...currentOrder].sort((a, b) => a.position - b.position);
-    sortedSentences.forEach((item, index) => {
-      const page = document.createElement('div');
-      page.className = 'story-page';
-      page.innerHTML = `
-        <div class="page-number">Page ${index + 1}</div>
-        <div class="page-text">${item.text}</div>
-        <button class="remove-btn" onclick="window.removeSentence(${index})">×</button>
-      `;
-      container.appendChild(page);
-    });
+  function markMistake() {
+    mistakes[levelIndex]++;
+    tracker()?.mistake(levelIndex + 1);
+    if (window.GameHub) window.GameHub.playSound('wrong');
   }
 
-  function updateCheckButtonState(stage) {
-    const r = gameData[levelIndex];
-    const checkBtn = stage.querySelector('.check-btn');
-    if (!checkBtn || !r) return;
-    let isReady = false;
-    if (r.phase === 1) {
-      isReady = currentOrder.length === r.sentences.length;
-    } else if (r.phase === 2) {
-      const blanks = stage.querySelectorAll('.story-blank');
-      isReady = Array.from(blanks).every(b => b.value.trim().length > 0);
-    } else if (r.phase === 3) {
-      const textarea = stage.querySelector('.story-textarea');
-      if (textarea) {
-        const text = textarea.value.toLowerCase();
-        const wordCount = text.split(/\s+/).filter(w => w.length > 0).length;
-        const hasThreeSentences = text.split(/[.!?]/).filter(s => s.trim().length > 10).length >= 3;
-        const hasKeywords = r.requiredKeywords.every(kw => text.includes(kw.toLowerCase()));
-        isReady = hasKeywords && wordCount >= 20 && hasThreeSentences;
+  function completeLevel(anchor) {
+    if (locked) return;
+    locked = true;
+    score += POINTS_PER_LEVEL;
+    if (window.GameHub) {
+      window.GameHub.playSound('correct');
+      if (anchor) {
+        const rect = anchor.getBoundingClientRect();
+        window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top + rect.height / 2);
       }
     }
-    if (isReady) {
-      checkBtn.disabled = false;
-      checkBtn.style.opacity = '1';
-      checkBtn.style.cursor = 'pointer';
-      checkBtn.style.backgroundColor = ''; 
-      checkBtn.style.color = '';
-      checkBtn.style.boxShadow = '';
+    setTimeout(() => {
+      if (levelIndex >= TOTAL - 1) tracker()?.finish();
+      else tracker()?.flush();
+      levelIndex++;
+      if (levelIndex >= TOTAL) finishGame();
+      else renderLevel(currentStage);
+    }, 800);
+  }
+
+  function finishGame() {
+    const msg = `You completed all ${TOTAL} story levels! You are an amazing writer! Score: ${score} / ${TOTAL * POINTS_PER_LEVEL}`;
+    if (window.GameHub) window.GameHub.showComplete('Master Storyteller!', msg);
+    else alert(msg);
+  }
+
+  // --- Phase 1: story order ---
+  function renderPhase1() {
+    const r = gameData[levelIndex];
+    const pages = currentStage.querySelector('#story-pages');
+    if (!pages) return;
+    pages.innerHTML = placed.length === 0
+      ? '<div class="empty-pages">Tap or drag the sentences here</div>'
+      : placed.map((idx, pos) => `
+          <div class="story-page">
+            <span class="page-number">Page ${pos + 1}</span>
+            <span class="page-text">${r.scrambled[idx]}</span>
+            <button class="remove-btn" data-pos="${pos}" title="Remove">×</button>
+          </div>`).join('');
+    currentStage.querySelectorAll('.sentence-chip').forEach(c => {
+      c.classList.toggle('used', placed.includes(Number(c.dataset.idx)));
+    });
+    const checkBtn = currentStage.querySelector('#check-btn');
+    if (checkBtn) checkBtn.disabled = placed.length !== r.sentences.length;
+  }
+
+  function addToStory(idx) {
+    if (locked || Number.isNaN(idx) || placed.includes(idx)) return;
+    placed.push(idx);
+    renderPhase1();
+  }
+
+  function removeFromStory(pos) {
+    if (locked) return;
+    placed.splice(pos, 1);
+    renderPhase1();
+  }
+
+  function checkOrder() {
+    if (locked) return;
+    const r = gameData[levelIndex];
+    if (placed.length !== r.sentences.length) return;
+    const pages = [...currentStage.querySelectorAll('.story-page')];
+    const book = currentStage.querySelector('.story-book');
+    let allRight = true;
+    placed.forEach((idx, pos) => {
+      const ok = r.scrambled[idx] === r.sentences[pos];
+      if (!ok) allRight = false;
+      pages[pos].classList.toggle('correct', ok);
+      pages[pos].classList.toggle('incorrect', !ok);
+    });
+    if (allRight) {
+      completeLevel(book);
     } else {
-      checkBtn.disabled = true;
-      checkBtn.style.opacity = '0.6';
-      checkBtn.style.cursor = 'not-allowed';
-      checkBtn.style.backgroundColor = '#CBD5E0';
-      checkBtn.style.color = '#718096';
-      checkBtn.style.boxShadow = 'none';
+      markMistake();
+      shake(book);
     }
   }
 
+  // --- Phase 2: typed blanks ---
+  function updateTypedButton() {
+    const r = gameData[levelIndex];
+    const checkBtn = currentStage.querySelector('#check-btn');
+    const inputs = [...currentStage.querySelectorAll('.story-blank')];
+    if (!checkBtn || r.phase !== 2) return;
+    checkBtn.disabled = inputs.some(inp => !inp.value.trim());
+  }
+
+  function checkBlanks() {
+    if (locked) return;
+    const r = gameData[levelIndex];
+    const inputs = [...currentStage.querySelectorAll('.story-blank')];
+    if (inputs.some(inp => !inp.value.trim())) return;   // empty is not a mistake
+    let wrong = false;
+    inputs.forEach((inp, i) => {
+      const ok = inp.value.trim().toLowerCase() === r.blanks[i].answer;
+      inp.classList.toggle('correct', ok);
+      inp.classList.toggle('incorrect', !ok);
+      inp.readOnly = ok;
+      if (!ok) wrong = true;
+    });
+    if (wrong) {
+      markMistake();
+      shake(inputs.find(inp => inp.classList.contains('incorrect')));
+    } else {
+      completeLevel(currentStage.querySelector('.typing-story'));
+    }
+  }
+
+  // --- Phase 3: written story ---
+  function checkWriting() {
+    if (locked) return;
+    const r = gameData[levelIndex];
+    const textarea = currentStage.querySelector('.story-textarea');
+    const text = textarea.value.toLowerCase();
+    if (!text.trim()) { shake(textarea); return; }   // empty is not a mistake
+    const hasKeywords = r.requiredKeywords.every(kw => text.includes(kw));
+    const wordCount = text.split(/\s+/).filter(w => w.length > 0).length;
+    const hasThreeSentences = text.split(/[.!?]/).filter(s => s.trim().length > 10).length >= 3;
+    if (hasKeywords && wordCount >= 20 && hasThreeSentences) {
+      completeLevel(textarea);
+    } else {
+      markMistake();
+      shake(textarea);
+    }
+  }
+
+  // --- Drag and click (delegated once; the stage element persists between levels) ---
+  currentStage.addEventListener('click', e => {
+    if (locked) return;
+    const r = gameData[levelIndex];
+    if (r.phase !== 1) return;
+    const remove = e.target.closest('.remove-btn');
+    if (remove) { removeFromStory(Number(remove.dataset.pos)); return; }
+    const chip = e.target.closest('.sentence-chip');
+    if (chip && !chip.classList.contains('used')) addToStory(Number(chip.dataset.idx));
+  });
+
+  currentStage.addEventListener('dragstart', e => {
+    const chip = e.target.closest('.sentence-chip');
+    if (chip) e.dataTransfer.setData('text/plain', chip.dataset.idx);
+  });
+
+  currentStage.addEventListener('dragover', e => {
+    const pages = e.target.closest('#story-pages');
+    if (pages) { e.preventDefault(); pages.classList.add('drag-over'); }
+  });
+
+  currentStage.addEventListener('dragleave', e => {
+    const pages = e.target.closest('#story-pages');
+    if (pages) pages.classList.remove('drag-over');
+  });
+
+  currentStage.addEventListener('drop', e => {
+    const pages = e.target.closest('#story-pages');
+    if (!pages) return;
+    e.preventDefault();
+    pages.classList.remove('drag-over');
+    addToStory(Number(e.dataTransfer.getData('text/plain')));
+  });
+
+  // --- Rendering ---
   function renderLevel(stage) {
     const r = gameData[levelIndex];
-    const phaseName = r.phase === 1 ? "Phase 1: Build the Story" : r.phase === 2 ? "Phase 2: Complete the Story" : "Phase 3: Write Your Story";
-    currentOrder = [];
+    locked = false;
+    placed = [];
+    tracker()?.setCurrentRound(levelIndex + 1);
+
+    const phaseName = r.phase === 1 ? "Phase 1: Build the Story"
+      : r.phase === 2 ? "Phase 2: Complete the Story"
+      : "Phase 3: Write Your Story";
+
     let contentHTML = '';
-    
     if (r.phase === 1) {
-      const shuffledSentences = [...r.sentences].sort(() => Math.random() - 0.5);
       contentHTML = `
         <div class="story-book">
-          <div class="book-pages" id="story-pages">
-          </div>
+          <div class="book-pages" id="story-pages"></div>
         </div>
-        <div class="sentence-bank" id="sentence-bank">
-          ${shuffledSentences.map((s, i) => `<div class="sentence-chip" draggable="true" data-index="${i}" data-text="${s.text}">${s.text}</div>`).join('')}
+        <div class="sentence-bank">
+          ${r.scrambled.map((s, i) => `<div class="sentence-chip" draggable="true" data-idx="${i}">${s}</div>`).join('')}
         </div>
-        <button class="game-btn success check-btn" style="margin-top:20px;">Check Story Order</button>
-      `;
+        <button class="game-btn success" id="check-btn" disabled>Check Story Order</button>`;
     } else if (r.phase === 2) {
       let html = '<div class="typing-story">';
-      let blankIndex = 0;
-      r.textParts.forEach((part) => {
+      r.textParts.forEach((part, i) => {
         html += `<span class="story-text">${part}</span>`;
-        if (blankIndex < r.blanks.length) {
-          html += `
-            <div class="blank-wrapper">
-              <input type="text" class="story-blank" data-index="${blankIndex}" placeholder="?" autocomplete="off">
-              <span class="blank-hint" onclick="speakText('${r.blanks[blankIndex].answer}')" title="Listen">${r.blanks[blankIndex].hint}</span>
-            </div>
-          `;
-          blankIndex++;
+        if (i < r.blanks.length) {
+          html += `<span class="blank-wrap"><input type="text" class="story-blank" data-index="${i}" placeholder="?" autocomplete="off"><span class="blank-hint">${r.blanks[i].hint}</span></span>`;
         }
       });
-      html += '</div><button class="game-btn success check-btn" style="margin-top:20px;">Check Story</button>';
+      html += '</div><button class="game-btn success" id="check-btn" disabled>Check Story</button>';
       contentHTML = html;
-    } else if (r.phase === 3) {
+    } else {
       contentHTML = `
-        <div class="visual-clues">
-          ${r.panels.map(p => `<span class="clue-emoji">${p}</span>`).join('')}
-        </div>
         <div class="story-book">
           <textarea class="story-textarea" placeholder="Write your story here...&#10;First,...&#10;Then,...&#10;Finally,..." rows="8"></textarea>
         </div>
@@ -170,64 +306,60 @@ window.initGame = function (stageId) {
             ${r.wordBank.map(w => `<span class="wb-chip">${w}</span>`).join('')}
           </div>
         </div>
-        <button class="game-btn success check-btn" style="margin-top:15px;">Finish Story</button>
-      `;
+        <button class="game-btn success" id="check-btn" style="margin-top:15px;">Finish Story</button>`;
     }
 
     stage.innerHTML = `
       <style>
-        .sb-wrap { display:flex; flex-direction:column; align-items:center; gap:15px; padding:20px; width:100%; height:100%; font-family: 'Segoe UI', sans-serif; user-select: none; overflow-y: auto; }
+        .sb-wrap { display:flex; flex-direction:column; align-items:center; gap:15px; padding:20px; width:100%; user-select:none; -webkit-user-select:none; }
+        .sb-top { display:flex; justify-content:space-between; align-items:center; width:100%; max-width:650px; }
         .phase-badge { font-size:0.8rem; font-weight:800; text-transform:uppercase; letter-spacing:0.1em; color:var(--primary-blue); }
+        .header-right { display:flex; align-items:center; gap:12px; }
         .round-badge { font-size:0.9rem; color:var(--text-muted); font-weight:600; }
-        .voice-btn { background:rgba(255,255,255,0.2); border:none; border-radius:50%; width:36px; height:36px; cursor:pointer; font-size:1.2rem; transition:var(--transition); color:white; }
-        .voice-btn:hover { background:rgba(255,255,255,0.3); transform:scale(1.1); }
+        .listen-btn { background:var(--primary-blue); border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; color:white; font-size:1.2rem; transition:var(--transition); }
+        .listen-btn:hover { transform:scale(1.1); background:#357ABD; }
         .visual-clues { display:flex; gap:15px; padding:15px; background:white; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
-        .clue-emoji { font-size:2.5rem; animation: bounce 2s infinite; }
-        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .clue-emoji { font-size:2.5rem; animation:bounce 2s infinite; }
+        @keyframes bounce { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
         .story-book { width:min(650px, 95%); background:linear-gradient(to right, #fff9f0 0%, #fff 50%, #fff9f0 100%); border:3px solid #E2E8F0; border-radius:20px; padding:30px; box-shadow:0 8px 30px rgba(0,0,0,0.1); position:relative; min-height:200px; }
-        .story-book::before { content:''; position:absolute; left:50%; top:0; bottom:0; width:3px; background:linear-gradient(to bottom, transparent, #CBD5E0, transparent); transform:translateX(-50%); }
-        .book-pages { min-height:150px; display:flex; flex-direction:column; gap:12px; }
+        .book-pages { min-height:150px; display:flex; flex-direction:column; gap:12px; border-radius:12px; transition:var(--transition); }
+        .book-pages.drag-over { background:#F0FFF4; }
         .empty-pages { text-align:center; color:#A0AEC0; font-style:italic; padding:40px; border:3px dashed #CBD5E0; border-radius:12px; background:rgba(255,255,255,0.5); }
-        .story-page { background:white; border:2px solid #E2E8F0; border-radius:12px; padding:15px 20px; display:flex; align-items:center; gap:15px; box-shadow:0 2px 6px rgba(0,0,0,0.04); transition:var(--transition); position:relative; }
+        .story-page { background:white; border:2px solid #E2E8F0; border-radius:12px; padding:15px 20px; display:flex; align-items:center; gap:15px; box-shadow:0 2px 6px rgba(0,0,0,0.04); }
         .story-page.correct { border-color:var(--primary-green); background:#F0FFF4; }
         .story-page.incorrect { border-color:#E53E3E; background:#FFF5F5; }
-        .page-number { font-size:0.8rem; font-weight:700; color:var(--primary-blue); background:#EBF8FF; padding:4px 10px; border-radius:20px; }
+        .page-number { font-size:0.8rem; font-weight:700; color:var(--primary-blue); background:#EBF8FF; padding:4px 10px; border-radius:20px; white-space:nowrap; }
         .page-text { flex:1; font-size:1.05rem; color:var(--text-dark); font-weight:600; }
-        .remove-btn { background:#FED7D7; border:none; color:#C53030; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:1.2rem; line-height:1; transition:var(--transition); }
+        .remove-btn { background:#FED7D7; border:none; color:#C53030; width:28px; height:28px; border-radius:50%; cursor:pointer; font-size:1.2rem; line-height:1; }
         .remove-btn:hover { background:#F56565; color:white; }
         .sentence-bank { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:15px; padding:15px; background:#F7FAFC; border-radius:12px; }
         .sentence-chip { padding:12px 18px; background:white; border:2px solid var(--primary-blue); color:var(--primary-blue); border-radius:12px; font-weight:600; cursor:pointer; transition:var(--transition); max-width:280px; text-align:center; }
-        .sentence-chip:hover { background:var(--primary-blue); color:white; transform:translateY(-3px); box-shadow:0 4px 12px rgba(74,144,226,0.3); }
+        .sentence-chip:hover { background:var(--primary-blue); color:white; transform:translateY(-3px); }
         .sentence-chip.used { opacity:0.3; pointer-events:none; }
-        .typing-story { font-size:1.15rem; line-height:2.4; color:var(--text-dark); display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+        .typing-story { font-size:1.15rem; line-height:2.6; color:var(--text-dark); background:white; border-radius:16px; padding:24px; width:min(650px, 95%); box-shadow:0 4px 12px rgba(0,0,0,0.04); }
         .story-text { font-weight:600; }
-        .blank-wrapper { display:inline-flex; flex-direction:column; align-items:center; gap:5px; }
-        .story-blank { width:120px; padding:8px 12px; border:none; border-bottom:3px solid var(--primary-blue); background:rgba(74,144,226,0.1); font-size:1.1rem; font-weight:700; text-align:center; color:var(--text-dark); outline:none; border-radius:6px 6px 0 0; }
+        .blank-wrap { display:inline-flex; flex-direction:column; align-items:center; margin:0 4px; vertical-align:middle; }
+        .story-blank { width:120px; padding:6px 10px; border:none; border-bottom:3px solid var(--primary-blue); background:rgba(74,144,226,0.1); font-size:1.05rem; font-weight:700; text-align:center; color:var(--text-dark); outline:none; border-radius:6px 6px 0 0; }
         .story-blank:focus { border-bottom-color:var(--primary-green); background:rgba(72,187,120,0.1); }
         .story-blank.correct { border-bottom-color:var(--primary-green); background:rgba(72,187,120,0.2); }
         .story-blank.incorrect { border-bottom-color:#E53E3E; background:rgba(229,62,62,0.2); }
-        .blank-hint { font-size:1.5rem; cursor:pointer; background:#FFFBEA; border:2px solid #F6E05E; border-radius:50%; width:36px; height:36px; display:flex; align-items:center; justify-content:center; transition:var(--transition); }
-        .blank-hint:hover { transform:scale(1.2); background:#F6E05E; }
-        .story-textarea { width:100%; padding:20px; border:2px solid #E2E8F0; border-radius:12px; font-size:1.1rem; font-family:inherit; resize:vertical; outline:none; transition:var(--transition); background:white; line-height:1.8; }
+        .blank-hint { font-size:1.2rem; margin-top:2px; }
+        .story-textarea { width:100%; padding:20px; border:2px solid #E2E8F0; border-radius:12px; font-size:1.1rem; font-family:inherit; resize:vertical; outline:none; transition:var(--transition); background:white; line-height:1.8; user-select:text; -webkit-user-select:text; }
         .story-textarea:focus { border-color:var(--primary-blue); box-shadow:0 0 0 4px rgba(74,144,226,0.1); }
         .word-bank-container { margin-top:15px; padding:15px; background:#F7FAFC; border-radius:12px; }
         .wb-title { font-size:0.85rem; font-weight:700; color:var(--text-muted); margin-bottom:8px; }
         .wb-chips { display:flex; flex-wrap:wrap; gap:6px; }
         .wb-chip { font-size:0.85rem; padding:6px 12px; background:white; border:1px solid #CBD5E0; border-radius:20px; color:var(--text-dark); }
-        .shake { animation: shake 0.4s ease-in-out; }
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-        .celebration-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:10000; }
-        .trophy { font-size:6rem; animation: trophyBounce 1s ease-in-out infinite; }
-        @keyframes trophyBounce { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(1.2) rotate(-10deg); } }
-        .celebration-text { color:white; font-size:2.5rem; font-weight:800; text-align:center; margin-top:20px; text-shadow:0 4px 12px rgba(0,0,0,0.3); }
-        .celebration-sub { color:#F6E05E; font-size:1.3rem; margin-top:10px; }
+        .shake { animation:shake 0.4s ease-in-out; }
+        @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+        .game-btn:disabled { opacity:0.5; cursor:not-allowed; }
       </style>
       <div class="sb-wrap">
-        <div style="display:flex; justify-content:space-between; align-items:center; width:100%; max-width:650px; margin-bottom: 5px;">
-          <button id="prev-btn" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color:var(--text-muted); visibility: ${levelIndex > 0 ? 'visible' : 'hidden'};">⬅️ Previous</button>
-          <div style="text-align:right;">
-            <div class="phase-badge">${phaseName}</div>
-            <div class="round-badge">Round ${levelIndex + 1} / ${gameData.length}</div>
+        <div class="sb-top">
+          <div class="phase-badge">${phaseName}</div>
+          <div class="header-right">
+            <span class="round-badge">Level ${levelIndex + 1} / ${TOTAL}</span>
+            <button class="listen-btn gemoji" title="Listen">🔊</button>
           </div>
         </div>
         <div class="visual-clues">
@@ -235,210 +367,42 @@ window.initGame = function (stageId) {
         </div>
         ${contentHTML}
       </div>
-      <div class="celebration-overlay" id="celebration">
-        <div class="trophy">🏆</div>
-        <div class="celebration-text">Congratulations!<br>You're a Master Storyteller!</div>
-        <div class="celebration-sub">You completed all ${gameData.length} stories!</div>
-      </div>
     `;
 
-    const prevBtn = stage.querySelector('#prev-btn');
-    if (prevBtn) prevBtn.onclick = previousRound;
+    stage.querySelector('.listen-btn').onclick = () => say(r.instruction);
 
-    const currentLevel = gameData[levelIndex];
-    const voiceBtn = stage.querySelector('.voice-btn');
-    if (voiceBtn) voiceBtn.addEventListener('click', () => speakText(currentLevel.storyTitle));
-    
-    if (currentLevel.phase === 1) {
-      const pages = stage.querySelector('#story-pages');
-      const bank = stage.querySelector('#sentence-bank');
-      pages.addEventListener('dragover', (e) => { e.preventDefault(); pages.style.background = '#F0FFF4'; });
-      pages.addEventListener('dragleave', () => { pages.style.background = ''; });
-      pages.addEventListener('drop', (e) => {
-        e.preventDefault();
-        pages.style.background = '';
-        const text = e.dataTransfer.getData('text');
-        const index = e.dataTransfer.getData('index');
-        if (text) addSentenceToStory(text, index, stage);
+    const checkBtn = stage.querySelector('#check-btn');
+    if (r.phase === 1) {
+      renderPhase1();
+      checkBtn.addEventListener('click', checkOrder);
+    } else if (r.phase === 2) {
+      checkBtn.addEventListener('click', checkBlanks);
+      stage.querySelectorAll('.story-blank').forEach(inp => {
+        inp.addEventListener('input', updateTypedButton);
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') checkBlanks(); });
       });
-      const chips = bank.querySelectorAll('.sentence-chip');
-      chips.forEach(chip => {
-        chip.addEventListener('dragstart', (e) => {
-          isDragging = true;
-          e.dataTransfer.setData('text', chip.getAttribute('data-text'));
-          e.dataTransfer.setData('index', chip.getAttribute('data-index'));
-        });
-        chip.addEventListener('dragend', () => { setTimeout(() => { isDragging = false; }, 50); });
-        chip.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (isDragging) { isDragging = false; return; }
-          const text = chip.getAttribute('data-text');
-          const index = chip.getAttribute('data-index');
-          addSentenceToStory(text, index, stage);
-        });
-      });
-      stage.querySelector('.check-btn').addEventListener('click', () => checkStoryOrder(stage));
-    } else if (currentLevel.phase === 2) {
-      stage.querySelector('.check-btn').addEventListener('click', () => checkTypedStory(stage));
-      const blanks = stage.querySelectorAll('.story-blank');
-      blanks.forEach(blank => {
-        blank.addEventListener('input', () => updateCheckButtonState(stage));
-      });
-      setTimeout(() => {
-        const firstBlank = stage.querySelector('.story-blank');
-        if (firstBlank) firstBlank.focus();
-      }, 100);
-    } else if (currentLevel.phase === 3) {
-      stage.querySelector('.check-btn').addEventListener('click', () => checkWrittenStory(stage));
+      updateTypedButton();
+      setTimeout(() => { const first = stage.querySelector('.story-blank'); if (first) first.focus(); }, 100);
+    } else {
+      checkBtn.addEventListener('click', checkWriting);
       const textarea = stage.querySelector('.story-textarea');
-      if (textarea) {
-        textarea.addEventListener('input', () => updateCheckButtonState(stage));
-        textarea.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) checkWrittenStory(stage);
-        });
-      }
-      setTimeout(() => {
-        if (textarea) textarea.focus();
-      }, 100);
+      textarea.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) checkWriting(); });
+      setTimeout(() => textarea.focus(), 100);
     }
-    updateCheckButtonState(stage);
+
+    say(r.instruction);
   }
 
-  function addSentenceToStory(text, originalIndex, stage) {
-    const chip = stage.querySelector(`.sentence-chip[data-index="${originalIndex}"]`);
-    if (!chip || chip.classList.contains('used')) return;
-    currentOrder.push({ text: text, originalIndex: originalIndex, position: currentOrder.length });
-    chip.classList.add('used');
-    renderStoryPages(stage);
-    updateCheckButtonState(stage);
-  }
-
-  window.removeSentence = function(position) {
-    const item = currentOrder.find((_, i) => i === position);
-    if (!item) return;
-    currentOrder = currentOrder.filter((_, i) => i !== position);
-    const chip = document.querySelector(`.sentence-chip[data-index="${item.originalIndex}"]`);
-    if (chip) chip.classList.remove('used');
-    renderStoryPages(currentStage);
-    updateCheckButtonState(currentStage);
-  };
-
-  function checkStoryOrder(stage) {
-    const r = gameData[levelIndex];
-    const pages = stage.querySelectorAll('.story-page');
-    if (currentOrder.length !== r.sentences.length) {
-      const book = stage.querySelector('.story-book');
-      if (book) {
-        if (window.GameHub) window.GameHub.playSound("wrong");
-        book.classList.add('shake');
-        setTimeout(() => book.classList.remove('shake'), 400);
-      }
-      return;
-    }
-    let allCorrect = true;
-    const sortedCorrect = [...r.sentences].sort((a, b) => a.order - b.order);
-    pages.forEach((page, i) => {
-      page.classList.remove('correct', 'incorrect');
-      const expectedText = sortedCorrect[i].text;
-      const actualText = currentOrder[i].text;
-      if (actualText === expectedText) {
-        page.classList.add('correct');
-      } else {
-        page.classList.add('incorrect');
-        allCorrect = false;
-      }
-    });
-    if (allCorrect) {
-      handleCorrect(stage.querySelector('.story-book'));
-    } else {
-      if (window.GameHub) window.GameHub.playSound("wrong");
-      const book = stage.querySelector('.story-book');
-      if (book) {
-        book.classList.add('shake');
-        setTimeout(() => book.classList.remove('shake'), 400);
-      }
-    }
-  }
-
-  function checkTypedStory(stage) {
-    const r = gameData[levelIndex];
-    const blanks = stage.querySelectorAll('.story-blank');
-    let allCorrect = true;
-    let firstWrong = null;
-    blanks.forEach((blank, i) => {
-      const userVal = blank.value.trim().toLowerCase();
-      const correctVal = r.blanks[i].answer.toLowerCase();
-      blank.classList.remove('correct', 'incorrect');
-      if (userVal === correctVal) {
-        blank.classList.add('correct');
-      } else {
-        blank.classList.add('incorrect');
-        allCorrect = false;
-        if (!firstWrong) firstWrong = blank;
-      }
-    });
-    if (allCorrect) {
-      handleCorrect(stage.querySelector('.typing-story'));
-    } else {
-      if (window.GameHub) window.GameHub.playSound("wrong");
-      if (firstWrong) {
-        firstWrong.classList.add('shake');
-        setTimeout(() => firstWrong.classList.remove('shake'), 400);
-      }
-    }
-  }
-
-  function checkWrittenStory(stage) {
-    const r = gameData[levelIndex];
-    const textarea = stage.querySelector('.story-textarea');
-    const text = textarea.value.toLowerCase();
-    const hasKeywords = r.requiredKeywords.every(kw => text.includes(kw.toLowerCase()));
-    const wordCount = text.split(/\s+/).filter(w => w.length > 0).length;
-    const hasThreeSentences = text.split(/[.!?]/).filter(s => s.trim().length > 10).length >= 3;
-    if (hasKeywords && wordCount >= 20 && hasThreeSentences) {
-      handleCorrect(textarea);
-    } else {
-      if (window.GameHub) window.GameHub.playSound("wrong");
-      textarea.classList.add('shake');
-      setTimeout(() => textarea.classList.remove('shake'), 400);
-    }
-  }
-
-  function handleCorrect(element) {
-    if (window.GameHub) window.GameHub.playSound("correct");
-    if (element && window.GameHub) {
-      const rect = element.getBoundingClientRect();
-      window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    }
-    nextRound();
-  }
-
+  // Skip (used by the hub's Next button): moves on without points
   function nextRound() {
-    setTimeout(() => {
+    if (levelIndex < TOTAL - 1) {
       levelIndex++;
-      if (levelIndex >= gameData.length) {
-        launchConfetti();
-        const celebration = document.getElementById('celebration');
-        if (celebration) celebration.style.display = 'flex';
-        if (window.GameHub) {
-          setTimeout(() => {
-            window.GameHub.showComplete(" Master Storyteller! ", `You completed all ${gameData.length} story levels! You are an amazing writer!`);
-          }, 2000);
-        }
-      } else {
-        renderLevel(currentStage);
-      }
-    }, 800);
-  }
-
-  function previousRound() {
-    if (levelIndex > 0) {
-      levelIndex--;
       renderLevel(currentStage);
+    } else {
+      finishGame();
     }
   }
 
   renderLevel(currentStage);
   window.nextRound = nextRound;
-  window.previousRound = previousRound;
 };

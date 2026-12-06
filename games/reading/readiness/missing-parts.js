@@ -1,42 +1,40 @@
 /**
- * Missing Parts  (Reading > Pre-reading Readiness)
+ * Missing Parts (Reading > Pre-reading Readiness)
  * Filename: games/reading/readiness/missing-parts.js
  *
- * LEVELS (15)
- *   1-5   "What is hiding in the cloud / wave / bush ...?"  Object peeks out of a natural cover.
- *         Choices = full pictures of clearly different things.
- *   6-10  "Which part belongs to this picture?"  The FULL object is shown.
- *         Choices = puzzle-piece shaped parts (crops) of different things.
- *  11-13  Hidden again, but covered more, and the choices are SIMILAR things (same category).
- *  14-15  Full picture + parts again, with parts of SIMILAR things.
+ * 15 LEVELS, fixed target order (each object appears once):
+ *   1-5    "What is hiding in the [cover]?"  Object peeks out of a natural cover.
+ *   6-10   "Which part belongs to this picture?"  Full object shown, choices are crops.
+ *   11-13  Hidden again, more covered, choices are SIMILAR things.
+ *   14-15  Full picture + parts again, choices are SIMILAR things.
+ * Random: crop positions, distractors, cover sway.
  *
- * CORRECT ANSWER = the object reacts (rocket launches up with a whoosh, fish jumps out of
- * the wave with a splash, car drives off, ...). All sounds are synthesized (Web Audio),
- * no audio files needed.
- *
- * HOW TO EDIT
- *   - TARGETS: the 15 objects. Each one says which scene (bg), cover, reaction (fx) and sound (sfx).
- *   - EXTRA:   extra pictures used only as wrong answers (grouped by cat so "similar" levels work).
- *   - Pictures use the PNGs from Static/Icons via window.EmojiToImageMap, with the emoji as fallback.
+ * MISTAKE: any wrong drop (including releasing outside the scene). Tracked, never shown.
+ * SCORE:   10 points per level, minus 2 per mistake on that level (never below 0).
  */
+// Original path: static/games/reading/readiness/missing-parts.js
 (function () {
   'use strict';
 
   const TOTAL = 15;
-  const VB_W = 340, VB_H = 240;          // every scene is drawn in this coordinate space
+  const POINTS_PER_LEVEL = 10;
+  const POINTS_LOST_PER_MISTAKE = 2;
+  const VB_W = 340, VB_H = 240;
 
   let stage = null;
   let levelIndex = 0;
-  let order = [];
-  let token = 0;                         // bumped on every render; stale timers check it
+  let score = 0;
+  let mistakes = [];
+  let token = 0;
   let busy = false;
+  let speechText = '';
 
   // ===================================================================
   // DATA
   // ===================================================================
   const T = (icon, name, cat, o) => Object.assign({ icon, name, cat }, o);
 
-  // dir: which way the object travels when it leaves (-1 = left, 1 = right)
+  // Fixed order: index 0 = level 1, ..., index 14 = level 15
   const TARGETS = [
     T('⭐', 'Star',      'sky',      { bg: 'night',  cover: 'cloudNight', fx: 'spin',    sfx: 'twinkle' }),
     T('🍎', 'Apple',     'fruit',    { bg: 'garden', cover: 'bush',       fx: 'bounce',  sfx: 'crunch' }),
@@ -75,7 +73,7 @@
 
   const PICTURES = TARGETS.concat(EXTRA);
 
-  // How much each hidden level is covered (negative = cover moves up = more hidden)
+  // How much each hidden level's cover moves (negative = cover rises = more hidden)
   const HIDE_SHIFT = [0, 0, -8, -8, -14, 0, 0, 0, 0, 0, -16, -22, -28, 0, 0];
 
   function levelInfo(i) {
@@ -83,8 +81,6 @@
     return { mode: hidden ? 'hidden' : 'parts', similar: i >= 10, shift: HIDE_SHIFT[i] || 0 };
   }
 
-  // Where the crop is centred inside a picture (0..1) for "part" choices
-  // (kept near the middle so a crop never lands on an empty corner of the picture)
   const CROPS = [[.42, .42], [.58, .42], [.42, .58], [.58, .58], [.5, .5], [.5, .4], [.5, .6]];
   const CROP_ZOOM = 1.9;
 
@@ -104,15 +100,19 @@
     return a;
   }
 
+  function speakAgain() {
+    if (window.GameHub && speechText) window.GameHub.speak(speechText, 'en-US');
+  }
+
   function iconSrc(icon) {
     const map = window.EmojiToImageMap || {};
     const bare = icon.replace(/️/g, '');
-    const cands = [icon, bare, bare + '️'];
-    for (const c of cands) if (map[c]) return 'Static/Icons/' + encodeURIComponent(map[c]) + '.png';
+    for (const c of [icon, bare, bare + '️']) {
+      if (map[c]) return (window.STATIC_URL || '/static/') + 'icons/' + map[c] + '.png';
+    }
     return null;
   }
 
-  // Picture element: PNG icon, falls back to the emoji text if the PNG is missing
   function makeArt(icon) {
     const art = document.createElement('div');
     art.className = 'mp-art';
@@ -149,8 +149,45 @@
     return out;
   }
 
+  // Pointer-based drag: works with mouse and touch, and removes its own listeners on release
+  function makeDrag(el, onDrop) {
+    el.style.touchAction = 'none';
+    el.style.cursor = 'grab';
+    el.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      const sx = e.clientX, sy = e.clientY;
+      el.setPointerCapture(e.pointerId);
+      el.style.zIndex = '1000';
+      el.style.cursor = 'grabbing';
+      el.style.transition = 'none';
+
+      const move = ev => {
+        el.style.transform = `translate(${ev.clientX - sx}px, ${ev.clientY - sy}px)`;
+      };
+      const end = ev => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', end);
+        el.removeEventListener('pointercancel', end);
+        el.style.cursor = 'grab';
+        el.style.zIndex = '';
+        if (ev.type === 'pointercancel') { resetTile(el); return; }
+        onDrop(ev.clientX, ev.clientY, el);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+    });
+  }
+
+  function resetTile(el) {
+    el.style.transition = 'transform 0.3s ease';
+    el.style.transform = 'translate(0px, 0px)';
+    setTimeout(() => { el.style.transition = ''; }, 320);
+  }
+
   // ===================================================================
-  // SCENES: backgrounds + covers (all inline SVG in a 340 x 240 space)
+  // SCENES
   // ===================================================================
   function starsSvg() {
     const pts = [[30, 30, 2], [80, 72, 1.5], [128, 24, 2.2], [205, 48, 1.6], [255, 22, 2], [305, 66, 1.8],
@@ -193,7 +230,6 @@
     return list.map(c => `<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="${c[3]}"/>`).join('');
   }
 
-  // Cover top edge sits around y = 125 (the object spans about y 52..172). data-bob = gentle sway.
   function coverSvg(type) {
     switch (type) {
       case 'wave': {
@@ -251,11 +287,10 @@
     }
   }
 
-  // Jigsaw-piece outline in a 0..100 box (scaled to the element via objectBoundingBox)
   const PIECE_D = 'M20 20 H42 a10 10 0 1 1 16 0 H80 V42 a10 10 0 1 1 0 16 V80 H58 a10 10 0 1 1 -16 0 H20 V58 a10 10 0 1 1 0 -16 Z';
 
   // ===================================================================
-  // SOUND (all synthesized with Web Audio, no files)
+  // SOUND
   // ===================================================================
   const Snd = (function () {
     let ctx = null, nbuf = null;
@@ -268,7 +303,6 @@
       if (ctx.state === 'suspended') ctx.resume();
       return ctx;
     }
-    // o: type, f0, f1, path[[time,freq],...], dur, vol, t (delay), attack, lp (lowpass Hz), trem (tremolo Hz)
     function tone(o) {
       const c = ac(); if (!c) return;
       const dur = o.dur || .2, vol = o.vol || .2, t0 = c.currentTime + (o.t || 0);
@@ -294,7 +328,6 @@
       g.connect(c.destination);
       osc.start(t0); osc.stop(t0 + dur + .05);
     }
-    // o: filter, f0, f1, q, dur, vol, t, attack
     function noise(o) {
       const c = ac(); if (!c) return;
       if (!nbuf) {
@@ -371,8 +404,7 @@
   };
 
   // ===================================================================
-  // REACTIONS: what the object does when the answer is right.
-  // Every function returns how long the reaction lasts (ms).
+  // REACTIONS
   // ===================================================================
   const A = (el, kf, opt) => el.animate(kf, Object.assign({ fill: 'forwards' }, opt));
   const glow = (el, c) => { el.style.filter = 'drop-shadow(0 0 14px ' + c + ')'; };
@@ -395,7 +427,6 @@
     }
   }
 
-  // Small cloud puff left behind the object (fx, fy = offset from the object centre, as a fraction of its size)
   function puff(scene, obj, color, fxo, fyo) {
     const s = scene.getBoundingClientRect(), r = obj.getBoundingClientRect();
     const x = r.left - s.left + r.width * (.5 + fxo), y = r.top - s.top + r.height * (.5 + fyo);
@@ -412,7 +443,6 @@
   }
 
   const FX = {
-    // Rocket points up-right, so turn it 45deg to point straight up, shake, then blast off
     launch({ obj, scene, H, sched }) {
       const D = 2200;
       A(obj, [
@@ -578,8 +608,6 @@
     .mp-art img { width:100%; height:100%; object-fit:contain; -webkit-user-drag:none; user-select:none; }
     .mp-emoji { font-size:74cqmin; line-height:1; }
     .mp-dot { position:absolute; border-radius:50%; pointer-events:none; z-index:5; }
-    .mp-caption { min-height:32px; font-size:1.4rem; font-weight:800; color:#2f855a; opacity:0; transition:opacity .3s; }
-    .mp-caption.show { opacity:1; }
     .mp-choices { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; justify-items:center; }
     .mp-tile { position:relative; width:100%; max-width:104px; aspect-ratio:1; cursor:grab; touch-action:none; user-select:none; z-index:10; }
     .mp-clip { position:absolute; inset:0; overflow:hidden; }
@@ -600,18 +628,38 @@
     stage = document.getElementById(containerId);
     if (!stage) return;
     levelIndex = 0;
-    order = shuffle(TARGETS.slice());
+    score = 0;
+    mistakes = Array(TOTAL).fill(0);
+    if (window.GameHub && window.GameHub.tracking) {
+      window.GameHub.tracking.start({
+        gameCode: stage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+        roundCount: TOTAL,
+        gameVersion: Number(stage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1),
+      });
+    }
+    if (window.GameHub && typeof window.GameHub.addTool === 'function') {
+      window.GameHub.addTool('🔊 Listen', () => speakAgain());
+    }
     renderLevel();
+  };
+
+  window.GameStats = {
+    mistakes: () => mistakes.slice(),
+    score: () => score
   };
 
   function renderLevel() {
     token++;
     busy = false;
     const my = token;
+    if (window.GameHub && window.GameHub.tracking) {
+      window.GameHub.tracking.setCurrentRound(levelIndex + 1);
+    }
     const L = levelInfo(levelIndex);
-    const t = order[levelIndex];
+    const t = TARGETS[levelIndex];
     const hidden = L.mode === 'hidden';
     const instr = hidden ? `What is hiding in the ${COVERS[t.cover].label}?` : 'Which part belongs to this picture?';
+    speechText = instr;
 
     stage.innerHTML = `
       <style>${CSS}</style>
@@ -619,18 +667,17 @@
         <clipPath id="mp-piece-clip" clipPathUnits="objectBoundingBox"><path transform="scale(0.01)" d="${PIECE_D}"/></clipPath>
       </defs></svg>
       <div class="mp-wrap game-wrapper">
-        <div class="mp-level">Level ${levelIndex + 1} / ${TOTAL}</div>
+        <div class="mp-level">Level ${levelIndex + 1} / ${TOTAL} | Score: ${score}</div>
         <div class="mp-instr">${instr}</div>
         <div class="mp-scene" id="mp-scene"></div>
-        <div class="mp-caption" id="mp-caption">&nbsp;</div>
         <div class="mp-choices" id="mp-choices"></div>
       </div>`;
 
+    speakAgain();
+
     const scene = document.getElementById('mp-scene');
-    const caption = document.getElementById('mp-caption');
     const choicesEl = document.getElementById('mp-choices');
 
-    // --- scene: background, object, cover ---
     scene.innerHTML = bgSvg(t.bg);
     const size = hidden ? 120 : 172;
     const oy = hidden ? 112 : 120;
@@ -654,7 +701,6 @@
       });
     }
 
-    // --- choices ---
     const picks = shuffle([t].concat(pickDistractors(t, L.similar, 3)));
     picks.forEach(p => {
       const tile = document.createElement('div');
@@ -665,7 +711,7 @@
       if (hidden) {
         clip.appendChild(makeArt(p.icon));
       } else {
-        const list = p.crops || CROPS;   // some shapes (the moon) are hollow in the middle and set their own crop points
+        const list = p.crops || CROPS;
         const c = list[Math.floor(Math.random() * list.length)], Z = CROP_ZOOM;
         const box = document.createElement('div');
         box.className = 'mp-crop';
@@ -676,30 +722,30 @@
       tile.appendChild(clip);
       choicesEl.appendChild(tile);
 
-      const drop = (x, y) => {
-        if (busy) { if (tile.resetPosition) tile.resetPosition(); return; }
+      makeDrag(tile, (x, y, el) => {
+        if (my !== token || busy) { resetTile(el); return; }
         const r = scene.getBoundingClientRect();
         const inside = x > r.left - 12 && x < r.right + 12 && y > r.top - 12 && y < r.bottom + 12;
-        if (inside && p.name === t.name) onSuccess(tile, x, y);
-        else onFail(tile);
-      };
-      if (window.GameHub && window.GameHub.utils && window.GameHub.utils.makeDraggable) {
-        window.GameHub.utils.makeDraggable(tile, (x, y) => drop(x, y));
-      } else {
-        tile.onclick = e => { if (p.name === t.name) onSuccess(tile, e.clientX, e.clientY); else onFail(tile); };
-      }
+        if (inside && p.name === t.name) onSuccess(el, x, y, my);
+        else onFail(el);
+      });
     });
 
-    function onFail(tile) {
+    function onFail(el) {
+      mistakes[levelIndex]++;
+      if (window.GameHub && window.GameHub.tracking) {
+        window.GameHub.tracking.mistake(levelIndex + 1);
+      }
       if (window.GameHub) window.GameHub.playSound('wrong');
-      tile.classList.add('mp-wrong');
-      if (tile.resetPosition) tile.resetPosition(); else tile.style.transform = 'translate3d(0,0,0)';
-      setTimeout(() => tile.classList.remove('mp-wrong'), 500);
+      el.classList.add('mp-wrong');
+      resetTile(el);
+      setTimeout(() => el.classList.remove('mp-wrong'), 500);
     }
 
-    function onSuccess(tile, x, y) {
+    function onSuccess(tile, x, y, my) {
       busy = true;
       tile.style.display = 'none';
+      score += Math.max(0, POINTS_PER_LEVEL - POINTS_LOST_PER_MISTAKE * mistakes[levelIndex]);
       if (window.GameHub) { window.GameHub.triggerVFX(x, y); window.GameHub.playSound('correct'); }
 
       const go = () => {
@@ -708,8 +754,6 @@
         const sched = (fn, ms) => setTimeout(() => { if (my === token) fn(); }, ms);
         const reaction = FX[t.fx] || FX.bounce;
         const ms = reaction({ obj, scene, W: scene.offsetWidth, H: scene.offsetHeight, t, sched });
-        caption.textContent = t.name + '!';
-        caption.classList.add('show');
         setTimeout(() => { if (my === token) nextRound(); }, ms + 700);
       };
 
@@ -724,12 +768,23 @@
   }
 
   function nextRound() {
+    if (window.GameHub && window.GameHub.tracking) {
+      window.GameHub.tracking.setCurrentRound(levelIndex + 1);
+      window.GameHub.tracking.flush();
+    }
     if (levelIndex < TOTAL - 1) {
       levelIndex++;
       renderLevel();
-    } else if (window.GameHub && window.GameHub.showComplete) {
+    } else {
       token++;
-      window.GameHub.showComplete('Shape Detective!', 'You found all ' + TOTAL + ' hidden pictures and parts!');
+      if (window.GameHub && window.GameHub.tracking) {
+        window.GameHub.tracking.setCurrentRound(TOTAL);
+        window.GameHub.tracking.finish();
+      }
+      if (window.GameHub && window.GameHub.showComplete) {
+        window.GameHub.showComplete('Shape Detective!',
+          `You found all ${TOTAL} hidden pictures and parts! Score: ${score} / ${TOTAL * POINTS_PER_LEVEL}`);
+      }
     }
   }
 

@@ -1,177 +1,393 @@
-// Writing > Expression > Invitation (Post Office Theme)
+// Writing > Expression > Invitation (Post Office)
 window.initGame = function (stageId) {
   const currentStage = document.getElementById(stageId);
   if (!currentStage) return;
 
+  const POINTS_PER_LEVEL = 10;
+
   const gameData = [
-    // --- Phase 1: Unscramble (gameData 1-5) ---
-    { phase: 1, type: 'unscramble', event: "Birthday Party ", lines: [ { words: [ "party ", "my ", "to ", "come ", "Please "], answer: "Please come to my party " }, { words: [ "is ", "Sunday ", "It ", "on "], answer: "It is on Sunday " }, { words: [ "at ", "house ", "my ", "It ", "is "], answer: "It is at my house " } ] },
-    { phase: 1, type: 'unscramble', event: "Graduation Party ", lines: [ { words: [ "graduation ", "my ", "to ", "come ", "Please "], answer: "Please come to my graduation " }, { words: [ "is ", "Friday ", "It ", "on "], answer: "It is on Friday " }, { words: [ "at ", "school ", "the ", "It ", "is "], answer: "It is at the school " } ] },
-    { phase: 1, type: 'unscramble', event: "Football Match ", lines: [ { words: [ "match ", "football ", "the ", "to ", "come ", "Please "], answer: "Please come to the football match " }, { words: [ "is ", "Saturday ", "It ", "on "], answer: "It is on Saturday " }, { words: [ "at ", "stadium ", "the ", "It ", "is "], answer: "It is at the stadium " } ] },
-    { phase: 1, type: 'unscramble', event: "BBQ Party ", lines: [ { words: [ "party ", "BBQ ", "our ", "to ", "come ", "Please "], answer: "Please come to our BBQ party " }, { words: [ "is ", "Sunday ", "It ", "on "], answer: "It is on Sunday " }, { words: [ "in ", "garden ", "the ", "It ", "is "], answer: "It is in the garden " } ] },
-    { phase: 1, type: 'unscramble', event: "End of Year Party ", lines: [ { words: [ "party ", "year ", "of ", "end ", "the ", "to ", "come ", "Please "], answer: "Please come to the end of year party " }, { words: [ "is ", "Thursday ", "It ", "on "], answer: "It is on Thursday " }, { words: [ "at ", "club ", "the ", "It ", "is "], answer: "It is at the club " } ] },
-    // --- Phase 2: Guided Typing (gameData 6-10) ---
-    { phase: 2, type: 'typing', event: "Success Party", textParts: ["Please come to my party.", "It is on ", " PM.", "It is in the ", "."], blanks: [ { hint: " Friday", answer: "friday", placeholder: "day" }, { hint: "🕕 6", answer: "6", placeholder: "time" }, { hint: "🌳 Park", answer: "park", placeholder: "place" } ] },
-    { phase: 2, type: 'typing', event: "Graduation", textParts: ["Please come to my graduation.", "It is on ", ".", "It is at ", "."], blanks: [ { hint: "📅 Monday", answer: "monday", placeholder: "day" }, { hint: " School", answer: "school", placeholder: "place" } ] },
-    { phase: 2, type: 'typing', event: "Football Match", textParts: ["Please come to the match.", "It is on ", ".", "It is at the ", "."], blanks: [ { hint: "📅 Saturday", answer: "saturday", placeholder: "day" }, { hint: "🏟️ Stadium", answer: "stadium", placeholder: "place" } ] },
-    { phase: 2, type: 'typing', event: "BBQ Party", textParts: ["Please come to our BBQ.", "It is on ", ".", "It is in the ", "."], blanks: [ { hint: "📅 Sunday", answer: "sunday", placeholder: "day" }, { hint: "🌻 Garden", answer: "garden", placeholder: "place" } ] },
-    { phase: 2, type: 'typing', event: "Movie Night", textParts: ["Please come to movie night.", "It is on ", ".", "It is at the ", "."], blanks: [ { hint: "📅 Friday", answer: "friday", placeholder: "day" }, { hint: " Cinema", answer: "cinema", placeholder: "place" } ] },
-    // --- Phase 3: Independent Writing (gameData 11-15) ---
-    { phase: 3, type: 'writing', event: "Birthday", stickyNote: "Event: Birthday\nDay: Monday\nPlace: Club", wordBank: ["Please", "come", "to", "my", "birthday", "It", "is", "on", "Monday", "at", "the", "club"], requiredKeywords: ["come", "monday", "club"] },
-    { phase: 3, type: 'writing', event: "Pizza Party", stickyNote: "Event: Pizza Party\nDay: Thursday\nTime: 7 PM", wordBank: ["Please", "come", "to", "my", "pizza", "party", "It", "is", "on", "Thursday", "at", "7", "PM"], requiredKeywords: ["pizza", "thursday", "7"] },
-    { phase: 3, type: 'writing', event: "Football Match", stickyNote: "Event: Football Match\nDay: Friday\nPlace: School", wordBank: ["Please", "come", "to", "the", "football", "match", "It", "is", "on", "Friday", "at", "school"], requiredKeywords: ["football", "friday", "school"] },
-    { phase: 3, type: 'writing', event: "Movie Night", stickyNote: "Event: Movie Night\nDay: Saturday\nPlace: My house", wordBank: ["Please", "come", "to", "movie", "night", "It", "is", "on", "Saturday", "at", "my", "house"], requiredKeywords: ["movie", "saturday", "house"] },
-    { phase: 3, type: 'writing', event: "Class Party", stickyNote: "Event: Class Party\nDay: Tuesday\nTime: 10 AM", wordBank: ["Please", "come", "to", "the", "class", "party", "It", "is", "on", "Tuesday", "at", "10", "AM"], requiredKeywords: ["class", "tuesday", "10"] }
+    // --- Phase 1: Build the sentences (Levels 1-5) ---
+    { phase: 1, event: "Birthday Party", instruction: "Put the words in order to build each line of the Birthday Party invitation.",
+      lines: [
+        { scrambled: ["party", "my", "to", "come", "Please"], answer: "Please come to my party" },
+        { scrambled: ["is", "Sunday", "It", "on"], answer: "It is on Sunday" },
+        { scrambled: ["at", "house", "my", "It", "is"], answer: "It is at my house" }
+      ] },
+    { phase: 1, event: "Graduation Party", instruction: "Put the words in order to build each line of the Graduation Party invitation.",
+      lines: [
+        { scrambled: ["graduation", "my", "to", "come", "Please"], answer: "Please come to my graduation" },
+        { scrambled: ["is", "Friday", "It", "on"], answer: "It is on Friday" },
+        { scrambled: ["at", "school", "the", "It", "is"], answer: "It is at the school" }
+      ] },
+    { phase: 1, event: "Football Match", instruction: "Put the words in order to build each line of the Football Match invitation.",
+      lines: [
+        { scrambled: ["match", "football", "the", "to", "come", "Please"], answer: "Please come to the football match" },
+        { scrambled: ["is", "Saturday", "It", "on"], answer: "It is on Saturday" },
+        { scrambled: ["at", "stadium", "the", "It", "is"], answer: "It is at the stadium" }
+      ] },
+    { phase: 1, event: "BBQ Party", instruction: "Put the words in order to build each line of the BBQ Party invitation.",
+      lines: [
+        { scrambled: ["party", "BBQ", "our", "to", "come", "Please"], answer: "Please come to our BBQ party" },
+        { scrambled: ["is", "Sunday", "It", "on"], answer: "It is on Sunday" },
+        { scrambled: ["in", "garden", "the", "It", "is"], answer: "It is in the garden" }
+      ] },
+    { phase: 1, event: "End of Year Party", instruction: "Put the words in order to build each line of the End of Year Party invitation.",
+      lines: [
+        { scrambled: ["party", "year", "of", "end", "the", "to", "come", "Please"], answer: "Please come to the end of year party" },
+        { scrambled: ["is", "Thursday", "It", "on"], answer: "It is on Thursday" },
+        { scrambled: ["at", "club", "the", "It", "is"], answer: "It is at the club" }
+      ] },
+
+    // --- Phase 2: Fill in the blanks (Levels 6-10) ---
+    { phase: 2, event: "Success Party", instruction: "Type the missing day, time, or place.",
+      parts: ["Please come to my party. It is on ", " at ", " PM. It is in the ", "."],
+      blanks: [{ answer: "Friday", ph: "day" }, { answer: "6", ph: "time" }, { answer: "park", ph: "place" }] },
+    { phase: 2, event: "Graduation", instruction: "Type the missing day or place.",
+      parts: ["Please come to my graduation. It is on ", ". It is at ", "."],
+      blanks: [{ answer: "Monday", ph: "day" }, { answer: "school", ph: "place" }] },
+    { phase: 2, event: "Football Match", instruction: "Type the missing day or place.",
+      parts: ["Please come to the match. It is on ", ". It is at the ", "."],
+      blanks: [{ answer: "Saturday", ph: "day" }, { answer: "stadium", ph: "place" }] },
+    { phase: 2, event: "BBQ Party", instruction: "Type the missing day or place.",
+      parts: ["Please come to our BBQ. It is on ", ". It is in the ", "."],
+      blanks: [{ answer: "Sunday", ph: "day" }, { answer: "garden", ph: "place" }] },
+    { phase: 2, event: "Movie Night", instruction: "Type the missing day or place.",
+      parts: ["Please come to movie night. It is on ", ". It is at the ", "."],
+      blanks: [{ answer: "Friday", ph: "day" }, { answer: "cinema", ph: "place" }] },
+
+    // --- Phase 3: Write the invitation (Levels 11-15) ---
+    { phase: 3, event: "Birthday", instruction: "Read the party details and write your Birthday invitation.",
+      stickyNote: "Event: Birthday\nDay: Monday\nPlace: Club",
+      wordBank: ["Please", "come", "to", "my", "birthday", "It", "is", "on", "Monday", "at", "the", "club"],
+      requiredKeywords: ["come", "monday", "club"] },
+    { phase: 3, event: "Pizza Party", instruction: "Read the party details and write your Pizza Party invitation.",
+      stickyNote: "Event: Pizza Party\nDay: Thursday\nTime: 7 PM",
+      wordBank: ["Please", "come", "to", "my", "pizza", "party", "It", "is", "on", "Thursday", "at", "7", "PM"],
+      requiredKeywords: ["pizza", "thursday", "7"] },
+    { phase: 3, event: "Football Match", instruction: "Read the party details and write your Football Match invitation.",
+      stickyNote: "Event: Football Match\nDay: Friday\nPlace: School",
+      wordBank: ["Please", "come", "to", "the", "football", "match", "It", "is", "on", "Friday", "at", "school"],
+      requiredKeywords: ["football", "friday", "school"] },
+    { phase: 3, event: "Movie Night", instruction: "Read the party details and write your Movie Night invitation.",
+      stickyNote: "Event: Movie Night\nDay: Saturday\nPlace: My house",
+      wordBank: ["Please", "come", "to", "movie", "night", "It", "is", "on", "Saturday", "at", "my", "house"],
+      requiredKeywords: ["movie", "saturday", "house"] },
+    { phase: 3, event: "Class Party", instruction: "Read the party details and write your Class Party invitation.",
+      stickyNote: "Event: Class Party\nDay: Tuesday\nTime: 10 AM",
+      wordBank: ["Please", "come", "to", "the", "class", "party", "It", "is", "on", "Tuesday", "at", "10", "AM"],
+      requiredKeywords: ["class", "tuesday", "10"] }
   ];
 
+  const TOTAL = gameData.length;
   let levelIndex = 0;
-  let lineStates = [{}, {}, {}];
-  let isDragging = false;
+  let mistakes = new Array(TOTAL).fill(0);   // one slot per level, never shown in the UI
+  let score = 0;
+  let lineState = [];                        // phase 1: per line, the scrambled indexes placed in order
+  let lineDone = [];                         // phase 1: per line, true once correct (locked)
+  let locked = false;
 
-  function speakText(text) {
-    const cleanText = String(text || '').replace(/[^\w\s?.]/g, '').trim();
-    if (window.GameHub && typeof window.GameHub.speak === 'function' && cleanText) {
-      window.GameHub.speak(cleanText, 'en-US');
-    }
+  const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
+  tracker()?.start({
+    gameCode: currentStage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+    roundCount: TOTAL,
+    gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+  });
+
+  const normalize = str => String(str).toLowerCase()
+    .replace(/[.,!?;:'"()\-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  function say(text) {
+    if (window.GameHub && text) window.GameHub.speak(text, 'en-US');
   }
 
-  function renderLineZone(lineIndex, stage) {
-    const zone = stage.querySelector(`#zone-${lineIndex}`);
-    if (!zone) return;
-    const words = lineStates[lineIndex];
-    zone.innerHTML = '';
-    if (Object.keys(words).length === 0) {
-      return;
+  function shake(el) {
+    if (!el) return;
+    el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 400);
+  }
+
+  function markMistake() {
+    mistakes[levelIndex]++;
+    tracker()?.mistake(levelIndex + 1);
+    if (window.GameHub) window.GameHub.playSound('wrong');
+  }
+
+  function completeLevel(anchor) {
+    if (locked) return;
+    locked = true;
+    score += POINTS_PER_LEVEL;
+    if (window.GameHub) {
+      window.GameHub.playSound('correct');
+      if (anchor) {
+        const rect = anchor.getBoundingClientRect();
+        window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      }
     }
-    const sortedWords = Object.entries(words).sort((a, b) => a[1].position - b[1].position);
-    sortedWords.forEach(([originalId, data]) => {
-      const chip = document.createElement('div');
-      chip.className = 'word-chip active-chip';
-      chip.innerText = data.value;
-      chip.onclick = (e) => { 
-        e.stopPropagation(); 
-        returnWordToBank(lineIndex, originalId, stage); 
-      };
-      zone.appendChild(chip);
+    const envelope = currentStage.querySelector('#envelope-anim');
+    if (envelope) envelope.style.display = 'flex';
+    setTimeout(() => {
+      if (levelIndex >= TOTAL - 1) tracker()?.finish();
+      else tracker()?.flush();
+      levelIndex++;
+      if (levelIndex >= TOTAL) finishGame();
+      else renderLevel(currentStage);
+    }, 1200);
+  }
+
+  function finishGame() {
+    const msg = `You successfully wrote and sent all the invitations! Score: ${score} / ${TOTAL * POINTS_PER_LEVEL}`;
+    if (window.GameHub) window.GameHub.showComplete('Master Inviter!', msg);
+    else alert(msg);
+  }
+
+  // --- Phase 1: lines ---
+  function renderLines(r) {
+    r.lines.forEach((line, l) => {
+      const zone = currentStage.querySelector(`.line-zone[data-line="${l}"]`);
+      const placed = lineState[l];
+      zone.innerHTML = placed.length
+        ? placed.map(i => `<div class="word-chip picked" data-line="${l}" data-idx="${i}">${line.scrambled[i]}</div>`).join('')
+        : '<span class="placeholder-text">Tap or drag the words here</span>';
+      currentStage.querySelectorAll(`.bank-chip[data-line="${l}"]`).forEach(b => {
+        b.classList.toggle('used', placed.includes(Number(b.dataset.idx)));
+      });
     });
   }
 
+  function placeWord(l, i) {
+    if (locked || lineDone[l] || lineState[l].includes(i)) return;
+    lineState[l].push(i);
+    renderLines(gameData[levelIndex]);
+  }
+
+  function removeWord(l, i) {
+    if (locked || lineDone[l]) return;
+    lineState[l] = lineState[l].filter(x => x !== i);
+    renderLines(gameData[levelIndex]);
+  }
+
+  function checkLines() {
+    if (locked) return;
+    const r = gameData[levelIndex];
+    const anyPlaced = r.lines.some((_, l) => !lineDone[l] && lineState[l].length > 0);
+    if (!anyPlaced) { shake(currentStage.querySelector('#invite-card')); return; }   // empty check is not a mistake
+
+    let wrong = false;
+    r.lines.forEach((line, l) => {
+      if (lineDone[l]) return;
+      const row = currentStage.querySelector(`.single-line[data-row="${l}"]`);
+      const attempt = lineState[l].map(i => line.scrambled[i]).join(' ');
+      row.classList.remove('correct', 'incorrect');
+      if (normalize(attempt) === normalize(line.answer)) {
+        lineDone[l] = true;
+        row.classList.add('correct');
+      } else {
+        wrong = true;
+        row.classList.add('incorrect');
+      }
+    });
+
+    if (wrong) {
+      markMistake();
+      shake(currentStage.querySelector('#invite-card'));
+    } else {
+      completeLevel(currentStage.querySelector('.lines-container'));
+    }
+  }
+
+  // --- Phase 2: blanks ---
+  function checkBlanks() {
+    if (locked) return;
+    const r = gameData[levelIndex];
+    const inputs = [...currentStage.querySelectorAll('.blank-input')];
+    if (inputs.some(inp => !inp.value.trim())) { shake(currentStage.querySelector('.typing-invitation')); return; }   // empty is not a mistake
+
+    let wrong = false;
+    inputs.forEach((inp, i) => {
+      const ok = inp.value.trim().toLowerCase() === r.blanks[i].answer.toLowerCase();
+      inp.classList.toggle('correct', ok);
+      inp.classList.toggle('incorrect', !ok);
+      inp.readOnly = ok;
+      if (!ok) wrong = true;
+    });
+
+    if (wrong) {
+      markMistake();
+      const firstWrong = inputs.find(inp => inp.classList.contains('incorrect'));
+      shake(firstWrong);
+    } else {
+      completeLevel(currentStage.querySelector('.typing-invitation'));
+    }
+  }
+
+  // --- Phase 3: written invitation ---
+  function checkWriting() {
+    if (locked) return;
+    const r = gameData[levelIndex];
+    const textarea = currentStage.querySelector('.invite-textarea');
+    const text = textarea.value.toLowerCase();
+    if (!text.trim()) { shake(textarea); return; }   // empty is not a mistake
+    const hasKeywords = r.requiredKeywords.every(k => text.includes(k));
+    const enoughWords = text.split(/\s+/).filter(Boolean).length >= 10;
+    if (hasKeywords && enoughWords) {
+      completeLevel(textarea);
+    } else {
+      markMistake();
+      shake(textarea);
+    }
+  }
+
+  // --- Clicks and drags (delegated once; the stage element persists between levels) ---
+  currentStage.addEventListener('click', e => {
+    const r = gameData[levelIndex];
+    if (locked || r.phase !== 1) return;
+    const chip = e.target.closest('[data-line][data-idx]');
+    if (!chip) return;
+    const l = Number(chip.dataset.line);
+    const i = Number(chip.dataset.idx);
+    if (lineDone[l]) return;
+    if (chip.classList.contains('picked')) removeWord(l, i);
+    else placeWord(l, i);
+  });
+
+  currentStage.addEventListener('dragstart', e => {
+    const chip = e.target.closest('.bank-chip');
+    if (chip && !chip.classList.contains('used')) {
+      e.dataTransfer.setData('text/plain', `${chip.dataset.line}:${chip.dataset.idx}`);
+    }
+  });
+
+  currentStage.addEventListener('dragover', e => {
+    const zone = e.target.closest('.line-zone');
+    if (zone) { e.preventDefault(); zone.classList.add('drag-over'); }
+  });
+
+  currentStage.addEventListener('dragleave', e => {
+    const zone = e.target.closest('.line-zone');
+    if (zone) zone.classList.remove('drag-over');
+  });
+
+  currentStage.addEventListener('drop', e => {
+    const zone = e.target.closest('.line-zone');
+    if (!zone) return;
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const parts = e.dataTransfer.getData('text/plain').split(':');
+    if (parts.length !== 2) return;
+    const l = Number(parts[0]);
+    const i = Number(parts[1]);
+    if (Number(zone.dataset.line) === l) placeWord(l, i);   // a word only goes into its own line
+  });
+
+  // --- Rendering ---
   function renderLevel(stage) {
     const r = gameData[levelIndex];
-    const phaseName = r.phase === 1 ? "Phase 1: Build the Sentences" : r.phase === 2 ? "Phase 2: Fill in the Blanks" : "Phase 3: Write the Invitation";
-    lineStates = [{}, {}, {}];
+    locked = false;
+    tracker()?.setCurrentRound(levelIndex + 1);
+
+    const phaseName = r.phase === 1 ? "Phase 1: Build the Sentences"
+      : r.phase === 2 ? "Phase 2: Fill in the Blanks"
+      : "Phase 3: Write the Invitation";
+
     let contentHTML = '';
-    
     if (r.phase === 1) {
-      contentHTML = '<div class="lines-container">';
-      r.lines.forEach((line, lineIndex) => {
-        const shuffledWords = [...line.words].sort(() => Math.random() - 0.5);
-        contentHTML += `
-          <div class="single-line" data-line="${lineIndex}">
-            <div class="line-label">Line ${lineIndex + 1}</div>
-            <div class="drop-zone" id="zone-${lineIndex}">
-            </div>
-            <div class="options-bank" id="bank-${lineIndex}">
-              ${shuffledWords.map((word, i) => `<div class="word-chip" draggable="true" data-value="${word}" data-line="${lineIndex}" data-index="${i}" id="w-${lineIndex}-${i}">${word}</div>`).join('')}
-            </div>
-          </div>
-        `;
-      });
-      contentHTML += '</div><button class="game-btn success check-btn" style="margin-top:20px;">Check All Lines</button>';
+      lineState = r.lines.map(() => []);
+      lineDone = r.lines.map(() => false);
+      contentHTML = `
+        <div class="lines-container">
+          ${r.lines.map((line, l) => `
+            <div class="single-line" data-row="${l}">
+              <div class="line-label">Line ${l + 1}</div>
+              <div class="drop-zone line-zone" data-line="${l}"></div>
+              <div class="options-bank">
+                ${line.scrambled.map((w, i) => `<div class="word-chip bank-chip" draggable="true" data-line="${l}" data-idx="${i}">${w}</div>`).join('')}
+              </div>
+            </div>`).join('')}
+        </div>
+        <button class="game-btn success check-btn">Check All Lines</button>`;
     } else if (r.phase === 2) {
       let html = '<div class="typing-invitation">';
-      let blankIndex = 0;
-      for (let i = 0; i < r.textParts.length; i++) {
-        html += `<span class="text-part">${r.textParts[i]}</span>`;
-        if (blankIndex < r.blanks.length && i < r.textParts.length - 1) {
-          html += `<div class="blank-wrapper">
-                     <input type="text" class="blank-input" data-index="${blankIndex}" placeholder="${r.blanks[blankIndex].placeholder}" autocomplete="off">
-                     <span class="hint-badge" onclick="speakText('${r.blanks[blankIndex].hint}')" title="Listen to hint">💡 ${r.blanks[blankIndex].hint}</span>
-                   </div>`;
-          blankIndex++;
+      r.parts.forEach((part, i) => {
+        html += `<span class="text-part">${part}</span>`;
+        if (i < r.blanks.length) {
+          html += `<input type="text" class="blank-input" data-index="${i}" placeholder="${r.blanks[i].ph}" autocomplete="off">`;
         }
-      }
-      html += '</div><button class="game-btn success check-btn" style="margin-top:20px;">Send Invitation</button>';
+      });
+      html += '</div><button class="game-btn success check-btn">Send Invitation</button>';
       contentHTML = html;
-    } else if (r.phase === 3) {
+    } else {
       contentHTML = `
         <div class="sticky-note">
           <div class="sticky-pin">📍</div>
           <h4>Party Details:</h4>
           <pre>${r.stickyNote}</pre>
         </div>
-        <div class="writing-area-wrapper">
-          <textarea class="invite-textarea" placeholder="Please come to my..." rows="5"></textarea>
-        </div>
+        <textarea class="invite-textarea" placeholder="Please come to my..." rows="5"></textarea>
         <div class="word-bank-ref">
           <span class="wb-label">Word Bank:</span>
           <div class="wb-chips">${r.wordBank.map(w => `<span class="wb-chip">${w}</span>`).join('')}</div>
         </div>
-        <button class="game-btn success check-btn" style="margin-top:15px;">Send Invitation</button>
-      `;
+        <button class="game-btn success check-btn" style="margin-top:15px;">Send Invitation</button>`;
     }
 
     stage.innerHTML = `
       <style>
-        .po-wrap { display:flex; flex-direction:column; align-items:center; gap:15px; padding:20px; width:100%; height:100%; font-family: 'Segoe UI', sans-serif; user-select: none; }
+        .po-wrap { display:flex; flex-direction:column; align-items:center; gap:15px; padding:20px; width:100%; user-select:none; -webkit-user-select:none; }
+        .po-top { display:flex; justify-content:space-between; align-items:center; width:100%; max-width:600px; }
         .phase-badge { font-size:0.8rem; font-weight:800; text-transform:uppercase; letter-spacing:0.1em; color:var(--primary-blue); }
+        .header-right { display:flex; align-items:center; gap:12px; }
         .round-badge { font-size:0.9rem; color:var(--text-muted); font-weight:600; }
-        .invitation-card { width:min(600px, 95%); background:white; border:2px solid #E2E8F0; border-radius:16px; padding:24px; box-shadow:0 8px 20px rgba(0,0,0,0.06); position:relative; background-image: radial-gradient(#F7FAFC 1px, transparent 1px); background-size: 20px 20px; }
-        .card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-bottom:2px dashed #E2E8F0; padding-bottom:10px; }
-        .card-title { font-size:1.2rem; font-weight:700; color:var(--primary-green); display:flex; align-items:center; gap:8px; }
-        .voice-btn { background:var(--bg-light); border:none; border-radius:50%; width:32px; height:32px; cursor:pointer; font-size:1rem; transition:var(--transition); }
-        .voice-btn:hover { background:var(--primary-blue); color:white; }
+        .listen-btn { background:var(--primary-blue); border:none; border-radius:50%; width:40px; height:40px; cursor:pointer; color:white; font-size:1.2rem; transition:var(--transition); }
+        .listen-btn:hover { transform:scale(1.1); background:#357ABD; }
+        .invitation-card { width:min(600px, 95%); background:white; border:2px solid #E2E8F0; border-radius:16px; padding:24px; box-shadow:0 8px 20px rgba(0,0,0,0.06); position:relative; background-image:radial-gradient(#F7FAFC 1px, transparent 1px); background-size:20px 20px; }
+        .card-title { font-size:1.2rem; font-weight:700; color:var(--primary-green); margin-bottom:15px; border-bottom:2px dashed #E2E8F0; padding-bottom:10px; }
         .lines-container { display:flex; flex-direction:column; gap:20px; }
         .single-line { background:rgba(255,255,255,0.6); border-radius:12px; padding:15px; border:2px solid transparent; transition:var(--transition); }
-        .single-line.correct { border-color:var(--primary-green); background:rgba(72, 187, 120, 0.1); }
-        .single-line.incorrect { border-color:#E53E3E; background:rgba(229, 62, 62, 0.1); }
+        .single-line.correct { border-color:var(--primary-green); background:rgba(72,187,120,0.1); }
+        .single-line.incorrect { border-color:#E53E3E; background:rgba(229,62,62,0.1); }
         .line-label { font-size:0.85rem; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase; }
-        .drop-zone { min-height:50px; border:2px dashed #CBD5E0; border-radius:10px; background:rgba(255,255,255,0.9); display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:6px; padding:8px 12px; transition:var(--transition); margin-bottom:10px; }
+        .drop-zone { min-height:50px; border:2px dashed #CBD5E0; border-radius:10px; background:rgba(255,255,255,0.9); display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:8px 12px; margin-bottom:10px; transition:var(--transition); }
         .drop-zone.drag-over { border-color:var(--primary-green); background:#F0FFF4; }
-        .drop-zone.correct { border-color:var(--primary-green); border-style:solid; background:#F0FFF4; }
-        .drop-zone.incorrect { border-color:#E53E3E; border-style:solid; background:#FFF5F5; }
+        .placeholder-text { color:#A0AEC0; font-size:0.85rem; }
         .options-bank { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; min-height:40px; }
-        .word-chip { padding:6px 12px; background:white; border:2px solid var(--primary-blue); color:var(--primary-blue); border-radius:50px; font-weight:700; cursor:pointer; transition:var(--transition); font-size:0.95rem; }
+        .word-chip { padding:6px 12px; background:white; border:2px solid var(--primary-blue); color:var(--primary-blue); border-radius:50px; font-weight:700; cursor:pointer; transition:var(--transition); font-size:0.95rem; user-select:none; }
         .word-chip:hover { background:var(--primary-blue); color:white; transform:translateY(-2px); }
         .word-chip.used { opacity:0.3; pointer-events:none; }
-        .word-chip.active-chip { background:var(--primary-blue); color:white; border-color:var(--primary-blue); }
-        .placeholder-text { color:#A0AEC0; font-size:0.85rem; width:100%; text-align:center; }
-        .typing-invitation { font-size:1.1rem; font-weight:600; color:var(--text-dark); line-height:2.2; display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
-        .blank-wrapper { display:inline-flex; flex-direction:column; align-items:center; gap:4px; margin:0 4px; }
-        .blank-input { width:100px; padding:6px 8px; border:none; border-bottom:3px solid var(--primary-blue); background:rgba(74, 144, 226, 0.1); font-size:1rem; font-weight:700; text-align:center; color:var(--text-dark); outline:none; border-radius:4px 4px 0 0; }
-        .blank-input:focus { border-bottom-color:var(--primary-green); background:rgba(72, 187, 120, 0.1); }
-        .blank-input.correct { border-bottom-color:var(--primary-green); background:rgba(72, 187, 120, 0.2); }
-        .blank-input.incorrect { border-bottom-color:#E53E3E; background:rgba(229, 62, 62, 0.2); }
-        .hint-badge { font-size:0.75rem; background:#FFFBEA; border:1px solid #F6E05E; color:#B7791F; padding:2px 8px; border-radius:12px; cursor:pointer; display:flex; align-items:center; gap:4px; }
+        .word-chip.picked { background:var(--primary-blue); color:white; }
+        .typing-invitation { font-size:1.1rem; font-weight:600; color:var(--text-dark); line-height:2.6; }
+        .blank-input { display:inline-block; width:110px; margin:0 6px; padding:6px 8px; border:none; border-bottom:3px solid var(--primary-blue); background:rgba(74,144,226,0.1); font-size:1rem; font-weight:700; text-align:center; color:var(--text-dark); outline:none; border-radius:4px 4px 0 0; }
+        .blank-input:focus { border-bottom-color:var(--primary-green); background:rgba(72,187,120,0.1); }
+        .blank-input.correct { border-bottom-color:var(--primary-green); background:rgba(72,187,120,0.2); }
+        .blank-input.incorrect { border-bottom-color:#E53E3E; background:rgba(229,62,62,0.2); }
         .sticky-note { background:#FFFBEA; border:1px solid #F6E05E; border-radius:8px; padding:15px; margin-bottom:15px; position:relative; box-shadow:0 2px 4px rgba(0,0,0,0.05); transform:rotate(-1deg); }
         .sticky-pin { position:absolute; top:-10px; left:50%; transform:translateX(-50%); font-size:1.2rem; }
         .sticky-note h4 { margin:0 0 8px 0; color:#B7791F; font-size:0.9rem; text-transform:uppercase; }
         .sticky-note pre { margin:0; font-family:inherit; font-size:0.95rem; color:#744210; white-space:pre-wrap; }
-        .invite-textarea { width:100%; padding:15px; border:2px solid #E2E8F0; border-radius:12px; font-size:1rem; font-family:inherit; resize:none; outline:none; transition:var(--transition); background:white; }
-        .invite-textarea:focus { border-color:var(--primary-blue); box-shadow:0 0 0 3px rgba(74, 144, 226, 0.1); }
+        .invite-textarea { width:100%; padding:15px; border:2px solid #E2E8F0; border-radius:12px; font-size:1rem; font-family:inherit; resize:none; outline:none; transition:var(--transition); background:white; user-select:text; -webkit-user-select:text; }
+        .invite-textarea:focus { border-color:var(--primary-blue); box-shadow:0 0 0 3px rgba(74,144,226,0.1); }
         .word-bank-ref { margin-top:15px; padding:10px; background:#F7FAFC; border-radius:8px; }
         .wb-label { font-size:0.8rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px; }
         .wb-chips { display:flex; flex-wrap:wrap; gap:6px; }
         .wb-chip { font-size:0.8rem; padding:4px 10px; background:white; border:1px solid #CBD5E0; border-radius:12px; color:var(--text-dark); }
         .envelope-overlay { position:absolute; inset:0; background:rgba(255,255,255,0.95); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:50; border-radius:16px; }
-        .envelope-icon { font-size:4rem; animation: flyAway 1.2s ease-in-out forwards; }
-        @keyframes flyAway { 0% { transform: scale(0.5) translateY(0); opacity: 0; } 30% { transform: scale(1.2) translateY(-10px); opacity: 1; } 100% { transform: scale(0.8) translateY(-200px) rotate(15deg); opacity: 0; } }
-        .shake { animation: shake 0.4s ease-in-out; }
-        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+        .envelope-icon { font-size:4rem; animation:flyAway 1.2s ease-in-out forwards; }
+        @keyframes flyAway { 0% { transform:scale(0.5) translateY(0); opacity:0; } 30% { transform:scale(1.2) translateY(-10px); opacity:1; } 100% { transform:scale(0.8) translateY(-200px) rotate(15deg); opacity:0; } }
+        .shake { animation:shake 0.4s ease-in-out; }
+        @keyframes shake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+        .game-btn:disabled { opacity:0.5; cursor:not-allowed; }
       </style>
       <div class="po-wrap">
-        <div style="display:flex; justify-content:space-between; align-items:center; width:100%; max-width:600px; margin-bottom:10px;">
-          <button id="prev-btn" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color:var(--text-muted); visibility: ${levelIndex > 0 ? 'visible' : 'hidden'};">⬅️ Previous</button>
-          <div style="text-align:right;">
-            <div class="phase-badge">${phaseName}</div>
-            <div class="round-badge">Round ${levelIndex + 1} / ${gameData.length}</div>
+        <div class="po-top">
+          <div class="phase-badge">${phaseName}</div>
+          <div class="header-right">
+            <span class="round-badge">Level ${levelIndex + 1} / ${TOTAL}</span>
+            <button class="listen-btn gemoji" title="Listen">🔊</button>
           </div>
         </div>
         <div class="invitation-card" id="invite-card">
-          <div class="card-header">
-            <div class="card-title">✉️ ${r.event} Invitation</div>
-            <button class="voice-btn" onclick="speakText('${r.event} Invitation')" title="Listen">🔊</button>
-          </div>
+          <div class="card-title">✉️ ${r.event} Invitation</div>
           ${contentHTML}
           <div class="envelope-overlay" id="envelope-anim">
             <div class="envelope-icon">✉️</div>
@@ -181,198 +397,38 @@ window.initGame = function (stageId) {
       </div>
     `;
 
-    const prevBtn = stage.querySelector('#prev-btn');
-    if (prevBtn) prevBtn.onclick = previousRound;
+    stage.querySelector('.listen-btn').onclick = () => say(r.instruction);
 
-    const voiceBtn = stage.querySelector('.voice-btn');
-    if (voiceBtn) voiceBtn.addEventListener('click', () => speakText(r.event + " Invitation"));
-    
+    const checkBtn = stage.querySelector('.check-btn');
     if (r.phase === 1) {
-      r.lines.forEach((line, lineIndex) => {
-        const zone = stage.querySelector(`#zone-${lineIndex}`);
-        const bank = stage.querySelector(`#bank-${lineIndex}`);
-        zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
-        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
-        zone.addEventListener('drop', (e) => {
-          e.preventDefault(); 
-          zone.classList.remove('drag-over');
-          const lineData = e.dataTransfer.getData('line-index');
-          const wordIndex = e.dataTransfer.getData('word-index');
-          if (lineData !== undefined && wordIndex !== undefined && lineData !== "" && wordIndex !== "") {
-            moveWordToZone(parseInt(lineData), parseInt(wordIndex), lineIndex, stage);
-          }
-        });
-        const chips = bank.querySelectorAll('.word-chip');
-        chips.forEach(chip => {
-          chip.addEventListener('dragstart', (e) => {
-            isDragging = true;
-            e.dataTransfer.setData('text/plain', chip.getAttribute('data-value'));
-            e.dataTransfer.setData('line-index', chip.getAttribute('data-line'));
-            e.dataTransfer.setData('word-index', chip.getAttribute('data-index'));
-          });
-          chip.addEventListener('dragend', () => { setTimeout(() => { isDragging = false; }, 50); });
-          chip.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (isDragging) { isDragging = false; return; }
-            const wLine = parseInt(chip.getAttribute('data-line'));
-            const wIndex = parseInt(chip.getAttribute('data-index'));
-            moveWordToZone(wLine, wIndex, lineIndex, stage);
-          });
-        });
-      });
-      stage.querySelector('.check-btn').addEventListener('click', () => checkAllLines(stage));
+      renderLines(r);
+      checkBtn.addEventListener('click', checkLines);
     } else if (r.phase === 2) {
-      stage.querySelector('.check-btn').addEventListener('click', () => checkPhase2(stage));
-      setTimeout(() => {
-        const firstBlank = stage.querySelector('.blank-input');
-        if (firstBlank) firstBlank.focus();
-      }, 100);
-    } else if (r.phase === 3) {
-      stage.querySelector('.check-btn').addEventListener('click', () => checkPhase3(stage));
-      setTimeout(() => {
-        const textarea = stage.querySelector('.invite-textarea');
-        if (textarea) {
-          textarea.focus();
-          textarea.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) checkPhase3(stage);
-          });
-        }
-      }, 100);
-    }
-  }
-
-  function moveWordToZone(fromLine, wordIndex, toLine, stage) {
-    if (fromLine !== toLine) return;
-    const chipId = `w-${fromLine}-${wordIndex}`;
-    const bankChip = stage.querySelector(`#${chipId}`);
-    if (!bankChip || bankChip.classList.contains('used')) return;
-    const wordValue = bankChip.getAttribute('data-value');
-    const position = Object.keys(lineStates[toLine]).length;
-    lineStates[toLine][chipId] = { value: wordValue, position };
-    bankChip.classList.add('used');
-    renderLineZone(toLine, stage);
-  }
-
-  function returnWordToBank(lineIndex, originalId, stage) {
-    const data = lineStates[lineIndex][originalId];
-    if (!data) return;
-    delete lineStates[lineIndex][originalId];
-    const bankChip = stage.querySelector(`#${originalId}`);
-    if (bankChip) bankChip.classList.remove('used');
-    const remainingWords = Object.entries(lineStates[lineIndex]);
-    remainingWords.sort((a, b) => a[1].position - b[1].position);
-    remainingWords.forEach(([id, wordData], newPos) => { wordData.position = newPos; });
-    renderLineZone(lineIndex, stage);
-  }
-
-  function checkAllLines(stage) {
-    const r = gameData[levelIndex];
-    let allCorrect = true;
-    r.lines.forEach((line, lineIndex) => {
-      const zone = stage.querySelector(`#zone-${lineIndex}`);
-      const lineContainer = zone.closest('.single-line');
-      const words = lineStates[lineIndex];
-      const sortedWords = Object.entries(words).sort((a, b) => a[1].position - b[1].position);
-      const userAnswer = sortedWords.map(([_, data]) => data.value).join(' ');
-      lineContainer.classList.remove('correct', 'incorrect');
-      zone.classList.remove('correct', 'incorrect');
-      if (userAnswer.toLowerCase() === line.answer.toLowerCase()) {
-        lineContainer.classList.add('correct');
-        zone.classList.add('correct');
-      } else {
-        lineContainer.classList.add('incorrect');
-        zone.classList.add('incorrect');
-        allCorrect = false;
-      }
-    });
-    if (allCorrect) {
-      handleCorrect(stage.querySelector('.lines-container'));
+      checkBtn.addEventListener('click', checkBlanks);
+      stage.querySelectorAll('.blank-input').forEach(inp => {
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') checkBlanks(); });
+      });
+      setTimeout(() => { const first = stage.querySelector('.blank-input'); if (first) first.focus(); }, 100);
     } else {
-      if (window.GameHub) window.GameHub.playSound("wrong");
-      const card = stage.querySelector('#invite-card');
-      card.classList.add('shake');
-      setTimeout(() => card.classList.remove('shake'), 400);
+      checkBtn.addEventListener('click', checkWriting);
+      const textarea = stage.querySelector('.invite-textarea');
+      textarea.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) checkWriting(); });
+      setTimeout(() => textarea.focus(), 100);
     }
+
+    say(r.instruction);
   }
 
-  function checkPhase2(stage) {
-    const r = gameData[levelIndex];
-    const inputs = stage.querySelectorAll('.blank-input');
-    let allCorrect = true;
-    let firstWrong = null;
-    inputs.forEach((input, i) => {
-      const userVal = input.value.trim().toLowerCase();
-      const correctVal = r.blanks[i].answer.toLowerCase();
-      input.classList.remove('correct', 'incorrect');
-      if (userVal === correctVal) {
-        input.classList.add('correct');
-      } else {
-        input.classList.add('incorrect');
-        allCorrect = false;
-        if (!firstWrong) firstWrong = input;
-      }
-    });
-    if (allCorrect) {
-      handleCorrect(stage.querySelector('.typing-invitation'));
-    } else {
-      if (window.GameHub) window.GameHub.playSound("wrong");
-      if (firstWrong) {
-        firstWrong.classList.add('shake');
-        setTimeout(() => firstWrong.classList.remove('shake'), 400);
-      }
-    }
-  }
-
-  function checkPhase3(stage) {
-    const r = gameData[levelIndex];
-    const textarea = stage.querySelector('.invite-textarea');
-    const text = textarea.value.toLowerCase();
-    const isCorrect = r.requiredKeywords.every(keyword => text.includes(keyword.toLowerCase()));
-    if (isCorrect && text.split(/\s+/).length >= 10) {
-      handleCorrect(textarea);
-    } else {
-      if (window.GameHub) window.GameHub.playSound("wrong");
-      textarea.classList.add('shake');
-      setTimeout(() => textarea.classList.remove('shake'), 400);
-    }
-  }
-
-  function handleCorrect(element) {
-    if (window.GameHub) window.GameHub.playSound("correct");
-    if (element && window.GameHub) {
-      const rect = element.getBoundingClientRect();
-      window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    }
-    const envelope = document.getElementById('envelope-anim');
-    if (envelope) envelope.style.display = 'flex';
-    nextRound();
-  }
-
+  // Skip (used by the hub's Next button): moves on without points
   function nextRound() {
-    setTimeout(() => {
+    if (levelIndex < TOTAL - 1) {
       levelIndex++;
-      if (levelIndex >= gameData.length) {
-        if (window.GameHub) {
-          window.GameHub.showComplete("Master Inviter!", "You successfully wrote and sent all the invitations!");
-        } else {
-          alert("Master Inviter! You successfully wrote and sent all the invitations!");
-        }
-      } else {
-        const envelope = document.getElementById('envelope-anim');
-        if (envelope) envelope.style.display = 'none';
-        renderLevel(currentStage);
-      }
-    }, 1200);
-  }
-
-  function previousRound() {
-    if (levelIndex > 0) {
-      levelIndex--;
       renderLevel(currentStage);
+    } else {
+      finishGame();
     }
   }
 
   renderLevel(currentStage);
   window.nextRound = nextRound;
-  window.previousRound = previousRound;
 };

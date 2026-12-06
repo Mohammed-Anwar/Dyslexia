@@ -1,13 +1,24 @@
 /**
  * Game: The Judge (Making True/False Judgments)
- * Filename: the_judge.js
+ * Filename: truefalse.js
  * Logic: Read a short text, then decide if a claim is True (Gavel) or False (X) based on the text.
  * Dyslexia Focus: Reading comprehension, validation, and evidence-based reading.
+ *
+ * Scoring: 10 points for a correct judgment on the first try, 5 points if the case needed mistakes, 0 if skipped.
+ * Mistakes: a wrong TRUE/FALSE judgment on a case. Stored per level in `mistakes` (never shown in the UI).
  */
 
 (function() {
     let levelIndex = 0;
+    let currentStage = null;
     let score = 0;
+    let answered = false;        // true once the current case is solved (blocks double answers)
+    let advanceTimer = null;
+
+    const POINTS_FIRST_TRY = 10;
+    const POINTS_AFTER_MISTAKE = 5;
+    let trackingFinished = false;  // finish() and the completion popup run only once per session
+    const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
 
     // تم دمج الأمثلة الجديدة التي تعتمد على "النص المقروء"
     const gameData = [
@@ -17,14 +28,16 @@
             claim: "Sam has a blue bike.",
             isTrue: false,
             hint: "Read the story again. What color is Sam's bike?",
-            explanation: "False! The story says he has a RED bike."
+            explanation: "False! The story says he has a RED bike.",
+            instruction: "Read the story about Sam and his bike. Is the claim true or false?"
         },
         {
             story: "Sam has a red bike. He rides it to the park.",
             claim: "Sam goes to the park.",
             isTrue: true,
             hint: "Where does he ride his bike in the story?",
-            explanation: "True! The story tells us he goes to the park."
+            explanation: "True! The story tells us he goes to the park.",
+            instruction: "Read the story about Sam and his bike again. Is this claim true or false?"
         },
         // --- القصة الثانية: الحيوانات الأليفة ---
         {
@@ -32,14 +45,16 @@
             claim: "The cat is playing.",
             isTrue: false,
             hint: "Look at what the cat is doing in the story.",
-            explanation: "False! The cat is sleeping. It's the dog that is playing."
+            explanation: "False! The cat is sleeping. It's the dog that is playing.",
+            instruction: "Read the story about the cat and the dog. Is the claim true or false?"
         },
         {
             story: "The cat is sleeping on the bed. The dog is playing outside.",
             claim: "The dog is outside.",
             isTrue: true,
             hint: "Where is the dog located in the text?",
-            explanation: "True! The story says the dog is playing outside."
+            explanation: "True! The story says the dog is playing outside.",
+            instruction: "Read the story about the cat and the dog again. Is this claim true or false?"
         },
         // --- مثال إضافي للتدريب ---
         {
@@ -47,39 +62,76 @@
             claim: "Emma eats a red apple.",
             isTrue: false,
             hint: "What color is the apple Emma eats?",
-            explanation: "False! She eats a GREEN apple."
+            explanation: "False! She eats a GREEN apple.",
+            instruction: "Read the story about Emma and her apples. Is the claim true or false?"
         }
     ];
+
+    // Mistakes per level: index = level, value = wrong judgments on that level (not shown in the UI)
+    let mistakes = new Array(gameData.length).fill(0);
+
+    function resetGame() {
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+        levelIndex = 0;
+        score = 0;
+        answered = false;
+        mistakes = new Array(gameData.length).fill(0);
+        trackingFinished = false;
+    }
+
+    function speakInstruction() {
+        if (window.GameHub && gameData[levelIndex]) {
+            window.GameHub.speak(gameData[levelIndex].instruction);
+        }
+    }
+
+    function finishGame() {
+        if (trackingFinished) return;
+        trackingFinished = true;
+        tracker()?.finish();
+        const max = gameData.length * POINTS_FIRST_TRY;
+        if (window.GameHub?.showComplete) {
+            window.GameHub.showComplete("Fair Judge!", `Final Score: ${score} out of ${max}. Great reading skills!`);
+        }
+    }
+
+    function advance() {
+        if (levelIndex >= gameData.length - 1) {
+            levelIndex = gameData.length;
+            finishGame();
+            return;
+        }
+        tracker()?.flush();
+        levelIndex++;
+        answered = false;
+        renderLevel(currentStage);
+    }
 
     window.initGame = function(containerId) {
         currentStage = document.getElementById(containerId);
         if (!currentStage) return;
-        levelIndex = 0;
-        score = 0;
+        resetGame();
+        tracker()?.start({
+            gameCode: currentStage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+            roundCount: gameData.length,
+            gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+        });
+        if (window.GameHub) window.GameHub.addTool('🔊 Listen', speakInstruction);
         renderLevel(currentStage);
     };
-    // --- ADD THESE TWO FUNCTIONS ---
-    function nextRound() {
-        levelIndex++;
-        if (levelIndex >= gameData.length) {
-            if (window.GameHub?.showComplete) {
-                window.GameHub.showComplete("Fair Judge!", `Final Score: ${score}. Great reading skills!`);
-            }
-        } else {
-            renderLevel(currentStage);
-        }
-    }
 
-    function previousRound() {
-        if (levelIndex > 0) {
-            levelIndex--;
-            renderLevel(currentStage);
-        }
+    // Header "Next" button (skipping a case gives 0 points for it)
+    function nextRound() {
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+        advance();
     }
 
     function renderLevel(stage) {
+        tracker()?.setCurrentRound(levelIndex + 1);
         const data = gameData[levelIndex];
-        
+
         stage.innerHTML = `
             <style>
                 .judge-container {
@@ -185,14 +237,14 @@
             <div class="judge-container">
                 <div class="header-stats">
                     <span>Case: ${levelIndex + 1} / ${gameData.length}</span>
-                    <span>Score: ${score}</span>
+                    <span>Score: <b id="score-value">${score}</b></span>
                 </div>
 
                 <div class="court-room">
                     ${data.story ? `<div class="story-box">📖 <strong>Story:</strong><br>${data.story}</div>` : ''}
-                    
+
                     <div class="claim-text" id="claim">🤔 <strong>Claim:</strong><br>"${data.claim}"</div>
-                    
+
                     <div class="verdict-row" id="controls">
                         <div class="judgment-btn" id="trueBtn">
                             <div class="gavel-icon gemoji">🔨</div>
@@ -215,30 +267,37 @@
         const controls = document.getElementById('controls');
 
         const processJudgment = (userChoice, e) => {
+            if (answered) return;
             const isCorrect = userChoice === data.isTrue;
 
             if (isCorrect) {
-                score++;
+                answered = true;
+                const earned = mistakes[levelIndex] === 0 ? POINTS_FIRST_TRY : POINTS_AFTER_MISTAKE;
+                score += earned;
+                document.getElementById('score-value').textContent = score;
+
                 controls.classList.add('btn-disabled');
                 feedback.style.display = "block";
                 feedback.style.color = "#2F855A";
                 feedback.style.background = "#F0FFF4";
                 feedback.innerHTML = `Order in the court! ✨ ${data.explanation}`;
-                
+
                 if (window.GameHub) {
                     window.GameHub.playSound('correct');
                     window.GameHub.triggerVFX(e.clientX, e.clientY);
                 }
 
-                setTimeout(nextRound, 3000);
+                advanceTimer = setTimeout(() => { advanceTimer = null; advance(); }, 3000);
             } else {
+                mistakes[levelIndex]++;
+                tracker()?.mistake(levelIndex + 1);
                 feedback.style.display = "block";
                 feedback.style.color = "#C53030";
                 feedback.style.background = "#FFF5F5";
                 feedback.innerHTML = `Wait! Review the evidence: ${data.hint}`;
-                
+
                 if (window.GameHub) window.GameHub.playSound('wrong');
-                
+
                 // اهتزاز الشاشة عند الإجابة الخاطئة
                 document.querySelector('.court-room').animate([
                     { transform: 'translateX(-5px)' },
@@ -251,7 +310,14 @@
 
         trueBtn.onclick = (e) => processJudgment(true, e);
         falseBtn.onclick = (e) => processJudgment(false, e);
+
+        speakInstruction();
     }
-window.nextRound = nextRound;
-window.previousRound = previousRound;
+
+    window.nextRound = nextRound;
+    window.getGameResults = () => ({
+        score,
+        maxScore: gameData.length * POINTS_FIRST_TRY,
+        mistakes: [...mistakes]
+    });
 })();

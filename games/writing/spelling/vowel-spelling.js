@@ -1,131 +1,62 @@
 // Writing > Spelling > Vowel spelling (Magic E & Long Vowels)
 window.initGame = function (stageId) {
   const stage = document.getElementById(stageId);
+  const POINTS_PER_ROUND = 10;
 
+  // 10 rounds in 2 phases (5 rounds each). Option order is fixed in the data (correct answer is not always first).
   const gameData = [
-    // Phase 1: Magic E Transformations (Contrast Pairs) - gameData 1 to 5
-    { 
-      type: "magic_e", 
-      short: "cap", 
-      long: "cape", 
-      emoji: "🧢", 
-      vowellevelIndex: 1, // Index of the vowel that will glow (0-based)
-      prompt: "Add Magic E to make the vowel say its name!", 
-      options: ["e", "s", "t"] 
-    },
-    { 
-      type: "magic_e", 
-      short: "hop", 
-      long: "hope", 
-      emoji: "🤸", 
-      vowellevelIndex: 1, 
-      prompt: "Add Magic E to make the vowel say its name!", 
-      options: ["e", "r", "n"] 
-    },
-    { 
-      type: "magic_e", 
-      short: "kit", 
-      long: "kite", 
-      emoji: "🪁", 
-      vowellevelIndex: 1, 
-      prompt: "Add Magic E to make the vowel say its name!", 
-      options: ["e", "y", "d"] 
-    },
-    { 
-      type: "magic_e", 
-      short: "tub", 
-      long: "tube", 
-      emoji: "🛁", 
-      vowellevelIndex: 1, 
-      prompt: "Add Magic E to make the vowel say its name!", 
-      options: ["e", "b", "p"] 
-    },
-    { 
-      type: "magic_e", 
-      short: "mad", 
-      long: "made", 
-      emoji: "😠", 
-      vowellevelIndex: 1, 
-      prompt: "Add Magic E to make the vowel say its name!", 
-      options: ["e", "s", "n"] 
-    },
+    // Phase 1: Magic E
+    { phase: 1, type: "magic_e", short: "cap", long: "cape", emoji: "🧢", vowelIndex: 1, prompt: "Add Magic E to make the vowel say its name!", options: ["s", "e", "t"], answer: "e" },
+    { phase: 1, type: "magic_e", short: "hop", long: "hope", emoji: "🤸", vowelIndex: 1, prompt: "Add Magic E to make the vowel say its name!", options: ["r", "n", "e"], answer: "e" },
+    { phase: 1, type: "magic_e", short: "kit", long: "kite", emoji: "🪁", vowelIndex: 1, prompt: "Add Magic E to make the vowel say its name!", options: ["y", "e", "d"], answer: "e" },
+    { phase: 1, type: "magic_e", short: "tub", long: "tube", emoji: "🛁", vowelIndex: 1, prompt: "Add Magic E to make the vowel say its name!", options: ["b", "p", "e"], answer: "e" },
+    { phase: 1, type: "magic_e", short: "mad", long: "made", emoji: "😠", vowelIndex: 1, prompt: "Add Magic E to make the vowel say its name!", options: ["e", "s", "n"], answer: "e" },
 
-    // Phase 2: Long Vowel Teams - gameData 6 to 10
-    { 
-      type: "team", 
-      display: "b__t", 
-      answer: "oa", 
-      full: "boat", 
-      emoji: "⛵", 
-      prompt: "Choose the long vowel sound for this picture.", 
-      options: ["oa", "a", "e"] 
-    },
-    { 
-      type: "team", 
-      display: "tr__", 
-      answer: "ee", 
-      full: "tree", 
-      emoji: "🌳", 
-      prompt: "Choose the long vowel sound for this picture.", 
-      options: ["ee", "e", "i"] 
-    },
-    { 
-      type: "team", 
-      display: "r__n", 
-      answer: "ai", 
-      full: "rain", 
-      emoji: "🌧️", 
-      prompt: "Choose the long vowel sound for this picture.", 
-      options: ["ai", "a", "o"] 
-    },
-    { 
-      type: "team", 
-      display: "sn__", 
-      answer: "ow", 
-      full: "snow", 
-      emoji: "❄️", 
-      prompt: "Choose the long vowel sound for this picture.", 
-      options: ["ow", "o", "u"] 
-    },
-    { 
-      type: "team", 
-      display: "sh__p", 
-      answer: "ee", 
-      full: "sheep", 
-      emoji: "🐑", 
-      prompt: "Choose the long vowel sound for this picture.", 
-      options: ["ee", "e", "i"] 
-    }
+    // Phase 2: Long vowel teams
+    { phase: 2, type: "team", display: "b__t", answer: "oa", full: "boat", emoji: "⛵", prompt: "Choose the long vowel sound for this picture.", options: ["a", "oa", "e"] },
+    { phase: 2, type: "team", display: "tr__", answer: "ee", full: "tree", emoji: "🌳", prompt: "Choose the long vowel sound for this picture.", options: ["e", "i", "ee"] },
+    { phase: 2, type: "team", display: "r__n", answer: "ai", full: "rain", emoji: "🌧️", prompt: "Choose the long vowel sound for this picture.", options: ["a", "ai", "o"] },
+    { phase: 2, type: "team", display: "sn__", answer: "ow", full: "snow", emoji: "❄️", prompt: "Choose the long vowel sound for this picture.", options: ["o", "u", "ow"] },
+    { phase: 2, type: "team", display: "sh__p", answer: "ee", full: "sheep", emoji: "🐑", prompt: "Choose the long vowel sound for this picture.", options: ["e", "ee", "i"] }
   ];
 
   let levelIndex = 0;
+  let busy = false;
+  let score = 0;
+  let mistakes = new Array(gameData.length).fill(0);   // one slot per level (round)
+  window.gameStats = { get score() { return score; }, mistakes: mistakes };
+
+  const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
+  tracker()?.start({
+    gameCode: stage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+    roundCount: gameData.length,
+    gameVersion: Number(stage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+  });
+
+  const wordToSpeak = r => (r.type === "magic_e" ? r.short : r.full);
+  const instructionOf = r => `${r.prompt} The word is ${wordToSpeak(r)}.`;
+  const speakInstruction = r => window.GameHub.speak(instructionOf(r));
 
   function nextRound() {
     if (levelIndex >= gameData.length - 1) {
+      tracker()?.finish();
       window.GameHub.showComplete("Vowel Master!", "You mastered short sounds, long sounds, and the Magic E!");
     } else {
+      tracker()?.flush();
       levelIndex++;
-      renderLevel();
-    }
-  }
-
-  function previousRound() {
-    if (levelIndex > 0) {
-      levelIndex--;
       renderLevel();
     }
   }
 
   function renderLevel() {
     const r = gameData[levelIndex];
-    
-    // بناء عرض الكلمة بناءً على النوع
+    busy = false;
+    tracker()?.setCurrentRound(levelIndex + 1);
+
     let wordHTML = "";
     if (r.type === "magic_e") {
-      const letters = r.short.split("");
-      wordHTML = letters.map((char, i) => {
-        // إضافة فئة خاصة لحرف العلة ليتمكن من التوهج لاحقاً
-        const glowClass = i === r.vowellevelIndex ? "vs-vowel" : "";
+      wordHTML = r.short.split("").map((char, i) => {
+        const glowClass = i === r.vowelIndex ? "vs-vowel" : "";
         return `<span class="vs-letter ${glowClass}" id="letter-${i}">${char}</span>`;
       }).join("") + `<span class="vs-blank" id="vs-blank">?</span>`;
     } else {
@@ -152,74 +83,54 @@ window.initGame = function (stageId) {
       </style>
       <div class="vs-wrap">
         <p style="color:var(--text-muted);font-weight:600;">Round ${levelIndex + 1} / ${gameData.length}</p>
-        
         <div class="vs-emoji gemoji">${r.emoji}</div>
-        
         <p class="vs-prompt">${r.prompt}</p>
-        
-        <button class="vs-btn" id="vs-listen">
-          <span class="gemoji">🔊</span> Listen
-        </button>
-        
-        <div class="vs-word" id="vs-word-display">
-          ${wordHTML}
-        </div>
-        
+        <button class="vs-btn" id="vs-listen"><span class="gemoji">🔊</span> Listen</button>
+        <div class="vs-word" id="vs-word-display">${wordHTML}</div>
         <div class="vs-options" id="vs-options"></div>
-      </div>
-    `;
+      </div>`;
 
-    // زر الاستماع (ينطق الكلمة القصيرة في البداية، أو الكلمة الكاملة كفكرة عامة)
-    document.getElementById("vs-listen").onclick = () => { 
-      window.GameHub.playSound("click"); 
-      const wordToSpeak = r.type === "magic_e" ? r.short : r.full;
-      window.GameHub.speak(wordToSpeak); 
+    document.getElementById("vs-listen").onclick = () => {
+      window.GameHub.playSound("click");
+      speakInstruction(r);
     };
 
-    // نطق تلقائي عند بدء الجولة لتوجيه الطفل
-    setTimeout(() => {
-      const wordToSpeak = r.type === "magic_e" ? r.short : r.full;
-      window.GameHub.speak(wordToSpeak);
-    }, 500);
-
     const container = document.getElementById("vs-options");
-    const shuffled = [...r.options].sort(() => Math.random() - 0.5);
-    
-    shuffled.forEach(opt => {
+    r.options.forEach(opt => {
       const btn = document.createElement("div");
       btn.className = "vs-opt";
       btn.innerText = opt;
       btn.onclick = (e) => {
-        if (opt === (r.type === "magic_e" ? "e" : r.answer)) {
-          // إجابة صحيحة
+        if (busy) return;
+        if (opt === r.answer) {
+          busy = true;
+          score += POINTS_PER_ROUND;
           window.GameHub.playSound("correct");
           window.GameHub.triggerVFX(e.clientX, e.clientY);
-          
           const blank = document.getElementById("vs-blank");
           blank.innerText = opt;
           blank.style.color = "var(--primary-green)";
           blank.style.borderBottomColor = "var(--primary-green)";
-          
-          // التأثير التعليمي البصري: إذا كان Magic E، نجعل حرف العلة يضيء
+
           if (r.type === "magic_e") {
-            const vowelEl = document.getElementById(`letter-${r.vowellevelIndex}`);
+            const vowelEl = document.getElementById(`letter-${r.vowelIndex}`);
             if (vowelEl) vowelEl.classList.add("magic-glow");
-            window.GameHub.speak(r.long); // نطق الكلمة الطويلة الجديدة
+            window.GameHub.speak(r.long);
           } else {
             window.GameHub.speak(r.full);
           }
-
-          setTimeout(() => nextRound(), 1200); // وقت أطول قليلاً ليستوعب الطفل التغيير البصري والصوتي
+          setTimeout(nextRound, 1200);
         } else {
-          // إجابة خاطئة
+          mistakes[levelIndex]++;
+          tracker()?.mistake(levelIndex + 1);
           window.GameHub.playSound("wrong");
           window.GameHub.speak("Try again");
           btn.style.borderColor = "#E53E3E";
           btn.style.color = "#E53E3E";
           btn.style.transform = "translateX(-5px)";
           setTimeout(() => { btn.style.transform = "translateX(5px)"; }, 50);
-          setTimeout(() => { 
-            btn.style.transform = "translateX(0)"; 
+          setTimeout(() => {
+            btn.style.transform = "translateX(0)";
             btn.style.borderColor = "var(--primary-blue)";
             btn.style.color = "var(--primary-blue)";
           }, 100);
@@ -227,10 +138,10 @@ window.initGame = function (stageId) {
       };
       container.appendChild(btn);
     });
+
+    setTimeout(() => speakInstruction(r), 600);
   }
 
   renderLevel();
   window.nextRound = nextRound;
-  window.previousRound = previousRound;
 };
-

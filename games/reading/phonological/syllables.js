@@ -1,54 +1,73 @@
 /**
  * Game: Syllable Robot Drums
+ * Filename: syllables.js
  * Category: Phonological Awareness
- * Logic: Robot speaks a word syllable by syllable with mouth animation, child counts syllables and hits the correct drum.
+ * Logic: The robot says a word syllable by syllable, then the child taps the number of beats.
+ * Mistake: tapping a wrong drum (counted per level in `mistakes`).
+ * Listen button: replays the robot's syllables and then the instruction.
  */
-
-(function() {
+(function () {
     let levelIndex = 0;
     let isPlaying = false;
+    let mistakes = [];
+    let timers = [];
+    let trackingFinished = false;  // finish() and the completion popup run only once per session
+    const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
+    const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+    const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
 
-    // Game data merged from Salami Slicer but adapted for syllable counting
+    // syllables = the real syllables only; the answer is syllables.length
     const gameData = [
-        { word: "CAT", syllables: ["CAT", "CAT"], instruction: "How many beats in CAT?" },
-        { word: "ROBOT", syllables: ["ROBOT", "RO", "BOT"], instruction: "How many beats in RO-BOT?" },
-        { word: "PIZZA", syllables: ["PIZZA", "PIZ", "ZA"], instruction: "How many beats in PIZ-ZA?" },
-        { word: "TIGER", syllables: ["TIGER", "TI", "GER"], instruction: "How many beats in TI-GER?" },
-        { word: "CACTUS", syllables: ["CACTUS", "CAC", "TUS"], instruction: "How many beats in CAC-TUS?" },
-        { word: "BANANA", syllables: ["BANANA", "BA", "NA", "NA"], instruction: "How many beats in BA-NA-NA?" },
-        { word: "DINOSAUR", syllables: ["DINOSAUR", "DI", "NO", "SAUR"], instruction: "How many beats in DI-NO-SAUR?" },
-        { word: "FANTASTIC", syllables: ["FANTASTIC", "FAN", "TAS", "TIC"], instruction: "How many beats in FAN-TAS-TIC?" },
-        { word: "OCTOPUS", syllables: ["OCTOPUS", "OC", "TO", "PUS"], instruction: "How many beats in OC-TO-PUS?" },
-        { word: "BUTTERFLY", syllables: ["BUTTERFLY", "BUT", "TER", "FLY"], instruction: "How many beats in BUT-TER-FLY?" }
+        { word: "CAT", syllables: ["CAT"], instruction: "How many beats in CAT?" },
+        { word: "ROBOT", syllables: ["RO", "BOT"], instruction: "How many beats in RO-BOT?" },
+        { word: "PIZZA", syllables: ["PIZ", "ZA"], instruction: "How many beats in PIZ-ZA?" },
+        { word: "TIGER", syllables: ["TI", "GER"], instruction: "How many beats in TI-GER?" },
+        { word: "CACTUS", syllables: ["CAC", "TUS"], instruction: "How many beats in CAC-TUS?" },
+        { word: "BANANA", syllables: ["BA", "NA", "NA"], instruction: "How many beats in BA-NA-NA?" },
+        { word: "DINOSAUR", syllables: ["DI", "NO", "SAUR"], instruction: "How many beats in DI-NO-SAUR?" },
+        { word: "FANTASTIC", syllables: ["FAN", "TAS", "TIC"], instruction: "How many beats in FAN-TAS-TIC?" },
+        { word: "OCTOPUS", syllables: ["OC", "TO", "PUS"], instruction: "How many beats in OC-TO-PUS?" },
+        { word: "BUTTERFLY", syllables: ["BUT", "TER", "FLY"], instruction: "How many beats in BUT-TER-FLY?" }
     ];
 
     const totalLevels = gameData.length;
     const mouthShapes = ['a', 'e', 'o'];
-    
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    function finishGame() {
+        if (trackingFinished) return;
+        trackingFinished = true;
+        tracker()?.finish();
+        if (window.GameHub && window.GameHub.showComplete) {
+            window.GameHub.showComplete("Robot Master! 🤖", "You are amazing at counting syllables!", { mistakes: [...mistakes] });
+        }
+    }
+
     function nextRound() {
-        levelIndex++;
-        if (levelIndex >= gameData.length) {
-            if (window.GameHub && window.GameHub.showComplete) {
-                window.GameHub.showComplete("Robot Master! 🤖", "You are amazing at counting syllables!");
-            }
+        if (levelIndex < totalLevels - 1) {
+            tracker()?.flush();
+            levelIndex++;
+            renderLevel();
         } else {
-            renderLevel();
+            finishGame();
         }
     }
+    window.nextRound = nextRound;
 
-    function previousRound() {
-        if (levelIndex > 0) {
-            levelIndex--;
-            renderLevel();
-        }
-    }
-
-    window.initGame = function(containerId) {
+    window.initGame = function (containerId) {
         const stage = document.getElementById(containerId);
         if (!stage) return;
         levelIndex = 0;
-        
-        // Setup initial UI layout and styles scoped to this game
+        isPlaying = false;
+        mistakes = gameData.map(() => 0);
+        trackingFinished = false;
+        clearTimers();
+        tracker()?.start({
+            gameCode: stage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+            roundCount: totalLevels,
+            gameVersion: Number(stage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+        });
+
         stage.innerHTML = `
             <style>
                 #robot-game-container {
@@ -60,83 +79,38 @@
                     --cyan: #5ceef7;
                     --cyan-deep: #37c9d6;
                     --primary: #4299E1;
-                    
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    gap: 20px;
-                    width: 100%;
-                    max-width: 600px;
-                    margin: 0 auto;
+                    display: flex; flex-direction: column; align-items: center; gap: 20px;
+                    width: 100%; max-width: 600px; margin: 0 auto;
                     font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
                 }
-
-                .rg-header {
-                    display: flex;
-                    justify-content: space-between;
-                    width: 100%;
-                    align-items: center;
-                }
-
+                .rg-header { display: flex; justify-content: space-between; width: 100%; align-items: center; }
                 .rg-level-indicator {
-                    background: #EDF2F7;
-                    color: #4A5568;
-                    padding: 8px 16px;
-                    border-radius: 20px;
-                    font-weight: bold;
-                    font-size: 1.1rem;
+                    background: #EDF2F7; color: #4A5568; padding: 8px 16px; border-radius: 20px;
+                    font-weight: bold; font-size: 1.1rem;
                 }
-
                 .rg-instruction {
-                    background: #FFFBEB;
-                    padding: 15px 25px;
-                    border-radius: 20px;
-                    border: 2px solid #F6E05E;
-                    text-align: center;
-                    font-size: 1.3rem;
-                    color: #744210;
-                    font-weight: bold;
-                    width: 100%;
-                    min-height: 60px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
+                    background: #FFFBEB; padding: 15px 25px; border-radius: 20px; border: 2px solid #F6E05E;
+                    text-align: center; font-size: 1.3rem; color: #744210; font-weight: bold; width: 100%;
+                    min-height: 60px; display: flex; align-items: center; justify-content: center;
                 }
-
                 .rg-listen-btn {
-                    background: #ED8936;
-                    color: white;
-                    border: none;
-                    padding: 10px 20px;
-                    border-radius: 20px;
-                    font-size: 1.1rem;
-                    font-weight: bold;
-                    cursor: pointer;
-                    box-shadow: 0 4px 0 #C05621;
+                    background: #ED8936; color: white; border: none; padding: 10px 20px; border-radius: 20px;
+                    font-size: 1.1rem; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 #C05621;
                     transition: all 0.1s;
                 }
                 .rg-listen-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #C05621; }
                 .rg-listen-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
-                /* Robot Styles */
                 .rg-robot-wrapper {
-                    position: relative;
-                    transform: scale(0.7);
-                    margin: -50px 0;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
+                    position: relative; transform: scale(0.7); margin: -50px 0;
+                    display: flex; flex-direction: column; align-items: center;
                 }
-
                 .rg-robot { position: relative; width: 320px; height: 430px; animation: rg-float 3.4s ease-in-out infinite; }
                 @keyframes rg-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
-
                 .rg-antenna {
                     position: absolute; top: 0; left: 50%; transform: translateX(-50%);
-                    width: 120px; height: 52px;
-                    background: linear-gradient(180deg,var(--shell),var(--shell-shade));
-                    border: 6px solid var(--outline); border-bottom: none;
-                    border-radius: 60px 60px 0 0;
+                    width: 120px; height: 52px; background: linear-gradient(180deg,var(--shell),var(--shell-shade));
+                    border: 6px solid var(--outline); border-bottom: none; border-radius: 60px 60px 0 0;
                 }
                 .rg-ear {
                     position: absolute; top: 96px; width: 52px; height: 92px;
@@ -144,37 +118,27 @@
                     border: 6px solid var(--outline); border-radius: 26px;
                 }
                 .rg-ear.left { left: 6px; } .rg-ear.right { right: 6px; }
-
                 .rg-head {
                     position: absolute; top: 22px; left: 50%; transform: translateX(-50%);
                     width: 300px; height: 212px; z-index: 2;
                     background: linear-gradient(180deg,#f4f6fb 20%,var(--shell-shade));
                     border: 6px solid var(--outline); border-radius: 86px;
                 }
-                
                 .rg-screen {
                     position: absolute; inset: 18px 16px;
                     background: linear-gradient(160deg,var(--screen) 55%,var(--screen-dark));
-                    border: 5px solid var(--outline); border-radius: 64px;
-                    overflow: hidden;
+                    border: 5px solid var(--outline); border-radius: 64px; overflow: hidden;
                 }
-
                 .rg-eye {
-                    position: absolute; top: 50px; width: 58px; height: 33px;
-                    background: var(--cyan); border-radius: 60px 60px 10px 10px;
-                    animation: rg-blink 4.6s infinite;
+                    position: absolute; top: 50px; width: 58px; height: 33px; background: var(--cyan);
+                    border-radius: 60px 60px 10px 10px; animation: rg-blink 4.6s infinite;
                 }
                 .rg-eye.left { left: 46px; } .rg-eye.right { right: 46px; }
                 @keyframes rg-blink { 0%,90%,100%{transform:scaleY(1)} 93%,96%{transform:scaleY(.12)} }
-
-                /* Mouth Animation */
                 .rg-mouth {
-                    position: absolute; left: 50%; top: 112px;
-                    width: 42px; height: 21px;
-                    transform: translateX(-50%);
-                    background: var(--cyan);
-                    border-radius: 8px 8px 40px 40px;
-                    transition: all .2s cubic-bezier(.6,-.4,.3,1.4);
+                    position: absolute; left: 50%; top: 112px; width: 42px; height: 21px;
+                    transform: translateX(-50%); background: var(--cyan);
+                    border-radius: 8px 8px 40px 40px; transition: all .2s cubic-bezier(.6,-.4,.3,1.4);
                 }
                 .rg-mouth::after {
                     content: ''; position: absolute; top: 4px; left: 8px; right: 8px; height: 8px;
@@ -185,20 +149,16 @@
                     width: 60%; height: 35%; background: var(--cyan-deep);
                     border-radius: 50% 50% 40% 40%; opacity: 0; transition: opacity .2s;
                 }
-                
-                .rg-mouth.o { width: 54px; height: 54px; top: 96px;  border-radius: 50%; }                  
-                .rg-mouth.e { width: 96px; height: 26px; top: 110px; border-radius: 12px; }                 
+                .rg-mouth.o { width: 54px; height: 54px; top: 96px; border-radius: 50%; }
+                .rg-mouth.e { width: 96px; height: 26px; top: 110px; border-radius: 12px; }
                 .rg-mouth.e::after { opacity: 1; }
-                .rg-mouth.a { width: 50px; height: 62px; top: 92px; border-radius: 26px 26px 32px 32px; }   
+                .rg-mouth.a { width: 50px; height: 62px; top: 92px; border-radius: 26px 26px 32px 32px; }
                 .rg-mouth.o::before, .rg-mouth.a::before { opacity: 1; }
-
                 .rg-mouth.talking { animation: rg-talk .3s ease-in-out infinite alternate; }
                 @keyframes rg-talk { from{transform:translateX(-50%) scale(1)} to{transform:translateX(-50%) scale(1.2)} }
-
                 .rg-neck {
                     position: absolute; top: 226px; left: 50%; transform: translateX(-50%);
-                    width: 118px; height: 46px; z-index: 1;
-                    background: var(--shell-shade);
+                    width: 118px; height: 46px; z-index: 1; background: var(--shell-shade);
                     border: 6px solid var(--outline); border-radius: 0 0 30px 30px;
                 }
                 .rg-arm {
@@ -206,67 +166,39 @@
                     background: linear-gradient(180deg,#eef1f8,#d5dae8);
                     border: 6px solid var(--outline); border-radius: 40px;
                 }
-                .rg-arm.left { left: 16px;  transform: rotate(14deg); }
+                .rg-arm.left { left: 16px; transform: rotate(14deg); }
                 .rg-arm.right { right: 16px; transform: rotate(-14deg); }
                 .rg-body {
                     position: absolute; top: 252px; left: 50%; transform: translateX(-50%);
                     width: 212px; height: 170px; z-index: 2;
                     background: linear-gradient(180deg,#f4f6fb,var(--shell-shade));
-                    border: 6px solid var(--outline);
-                    border-radius: 50% 50% 50% 50% / 58% 58% 44% 44%;
+                    border: 6px solid var(--outline); border-radius: 50% 50% 50% 50% / 58% 58% 44% 44%;
                 }
                 .rg-chest { position: absolute; top: 344px; left: 50%; transform: translateX(-50%); z-index: 3; color: var(--cyan); }
-                
-                /* Drums Section */
-                .rg-drums-section {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    gap: 15px;
-                    width: 100%;
-                    margin-top: -20px;
-                }
-                .rg-drums-container {
-                    display: flex;
-                    gap: 20px;
-                    justify-content: center;
-                }
+
+                .rg-drums-section { display: flex; flex-direction: column; align-items: center; gap: 15px; width: 100%; margin-top: -20px; }
+                .rg-drums-container { display: flex; gap: 20px; justify-content: center; }
                 .rg-drum-btn {
-                    width: 80px;
-                    height: 80px;
-                    border-radius: 50%;
-                    border: 5px solid var(--outline);
-                    background: linear-gradient(145deg, #ffffff, #e6e6e6);
-                    color: var(--outline);
-                    font-size: 2rem;
-                    font-weight: 900;
-                    cursor: pointer;
-                    box-shadow: 0 8px 0 var(--outline);
-                    transition: all 0.15s;
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    justify-content: center;
+                    width: 80px; height: 80px; border-radius: 50%; border: 5px solid var(--outline);
+                    background: linear-gradient(145deg, #ffffff, #e6e6e6); color: var(--outline);
+                    font-size: 2rem; font-weight: 900; cursor: pointer; box-shadow: 0 8px 0 var(--outline);
+                    transition: all 0.15s; display: flex; flex-direction: column; align-items: center; justify-content: center;
                 }
                 .rg-drum-btn span { font-size: 1rem; margin-top: -5px; }
                 .rg-drum-btn:hover:not(:disabled) { transform: translateY(-2px); }
                 .rg-drum-btn:active:not(:disabled) { transform: translateY(8px); box-shadow: 0 0px 0 var(--outline); }
                 .rg-drum-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-                
                 .rg-drum-btn.correct { background: #48BB78; color: white; border-color: #2F855A; box-shadow: 0 8px 0 #2F855A; }
                 .rg-drum-btn.wrong { background: #F56565; color: white; border-color: #C53030; box-shadow: 0 8px 0 #C53030; }
 
-                /* Start overlay for audio context */
                 #rg-start-overlay {
                     position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-                    background: rgba(255,255,255,0.9); z-index: 100;
-                    display: flex; flex-direction: column; align-items: center; justify-content: center;
-                    border-radius: 20px;
+                    background: rgba(255,255,255,0.9); z-index: 100; display: flex; flex-direction: column;
+                    align-items: center; justify-content: center; border-radius: 20px;
                 }
                 .rg-start-btn {
-                    padding: 15px 40px; font-size: 1.5rem; background: var(--primary);
-                    color: white; border: none; border-radius: 30px; cursor: pointer;
-                    font-weight: bold; box-shadow: 0 5px 0 #2b6cb0;
+                    padding: 15px 40px; font-size: 1.5rem; background: var(--primary); color: white;
+                    border: none; border-radius: 30px; cursor: pointer; font-weight: bold; box-shadow: 0 5px 0 #2b6cb0;
                 }
             </style>
 
@@ -277,7 +209,7 @@
                 </div>
 
                 <div class="rg-header">
-                    <div class="rg-level-indicator" id="rg-level-text">Level 1 / 10</div>
+                    <div class="rg-level-indicator" id="rg-level-text">Level 1 / ${totalLevels}</div>
                     <button class="rg-listen-btn" id="rg-listen-btn">👂 Listen</button>
                 </div>
 
@@ -320,62 +252,59 @@
             document.getElementById('rg-start-overlay').style.display = 'none';
             renderLevel();
         });
-
-        document.getElementById('rg-listen-btn').addEventListener('click', playCurrentWord);
-
-        const drumBtns = document.querySelectorAll('.rg-drum-btn');
-        drumBtns.forEach(btn => {
+        document.getElementById('rg-listen-btn').addEventListener('click', playLevelAudio);
+        document.querySelectorAll('.rg-drum-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
-                const beats = parseInt(e.currentTarget.getAttribute('data-beats'));
-                checkAnswer(beats, e.currentTarget);
+                checkAnswer(parseInt(e.currentTarget.getAttribute('data-beats'), 10), e.currentTarget);
             });
         });
     };
 
+    function setControlsEnabled(enabled) {
+        document.getElementById('rg-listen-btn').disabled = !enabled;
+        document.querySelectorAll('.rg-drum-btn').forEach(btn => {
+            if (btn.classList.contains('correct')) return;
+            btn.disabled = !enabled;
+        });
+    }
+
     function renderLevel() {
-        const data = gameData[levelIndex];
+        clearTimers();
+        tracker()?.setCurrentRound(levelIndex + 1);
         document.getElementById('rg-level-text').innerText = `Level ${levelIndex + 1} / ${totalLevels}`;
-        
-        const drumBtns = document.querySelectorAll('.rg-drum-btn');
-        drumBtns.forEach(btn => {
+        document.querySelectorAll('.rg-drum-btn').forEach(btn => {
             btn.className = 'rg-drum-btn';
             btn.disabled = false;
         });
-
-        // Small delay before auto-playing
-        setTimeout(() => {
-            playCurrentWord();
-        }, 800);
+        document.getElementById('rg-instruction-text').innerText = "Tap listen to hear the robot!";
+        later(playLevelAudio, 800);
     }
-
-    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
     function speakSyllable(text) {
         return new Promise((resolve) => {
-            if (!window.GameHub || typeof window.GameHub.speak !== 'function') {
-                animateMouth();
-                setTimeout(() => {
-                    resetMouth();
-                    resolve();
-                }, 600);
-                return;
-            }
-
             animateMouth();
-            window.GameHub.speak(text, 'en-US');
+            if (window.GameHub && typeof window.GameHub.speak === 'function') {
+                window.GameHub.speak(text, 'en-US');
+            }
             const delay = Math.max(500, Math.min(1800, text.length * 220));
-            setTimeout(() => {
-                resetMouth();
-                resolve();
-            }, delay);
+            setTimeout(() => { resetMouth(); resolve(); }, delay);
+        });
+    }
+
+    function speakInstruction(text) {
+        return new Promise((resolve) => {
+            if (window.GameHub && typeof window.GameHub.speak === 'function') {
+                window.GameHub.speak(text, 'en-US');
+            }
+            setTimeout(resolve, Math.max(1500, text.length * 75));
         });
     }
 
     function animateMouth() {
         const mouth = document.getElementById('rg-robot-mouth');
         if (!mouth) return;
-        const randomShape = mouthShapes[Math.floor(Math.random() * mouthShapes.length)];
-        mouth.className = `rg-mouth ${randomShape} talking`;
+        const shape = mouthShapes[Math.floor(Math.random() * mouthShapes.length)];
+        mouth.className = `rg-mouth ${shape} talking`;
     }
 
     function resetMouth() {
@@ -383,75 +312,55 @@
         if (mouth) mouth.className = 'rg-mouth';
     }
 
-    async function playCurrentWord() {
+    // Robot says the syllables one by one, then the instruction
+    async function playLevelAudio() {
         if (isPlaying) return;
         isPlaying = true;
-        
-        document.getElementById('rg-listen-btn').disabled = true;
-        const drumBtns = document.querySelectorAll('.rg-drum-btn');
-        drumBtns.forEach(btn => btn.disabled = true);
-        
         const data = gameData[levelIndex];
+        setControlsEnabled(false);
         document.getElementById('rg-instruction-text').innerText = "🤖 Listening...";
 
         await sleep(300);
-
-        for (let i = 0; i < data.syllables.length; i++) {
-            await speakSyllable(data.syllables[i]);
-            await sleep(400); // Pause between syllables to simulate robotic segmentation
+        for (const syllable of data.syllables) {
+            await speakSyllable(syllable);
+            await sleep(400);
         }
+        document.getElementById('rg-instruction-text').innerText = data.instruction;
+        await speakInstruction(data.instruction);
 
         isPlaying = false;
-        document.getElementById('rg-listen-btn').disabled = false;
-        drumBtns.forEach(btn => btn.disabled = false);
-        document.getElementById('rg-instruction-text').innerText = data.instruction;
+        setControlsEnabled(true);
     }
 
     function checkAnswer(selectedBeats, clickedBtn) {
         if (isPlaying) return;
-        
         const data = gameData[levelIndex];
-        const correctBeats = data.syllables.length;
         const mouth = document.getElementById('rg-robot-mouth');
 
-        if (selectedBeats === correctBeats-1) {
-            // Correct logic
+        if (selectedBeats === data.syllables.length) {
             clickedBtn.classList.add('correct');
             document.getElementById('rg-instruction-text').innerText = "Awesome! Correct!";
-            
-            if (mouth) mouth.className = 'rg-mouth'; // Smile
-            
-            // Trigger Hub functions
+            if (mouth) mouth.className = 'rg-mouth';
             if (window.GameHub) {
                 window.GameHub.playSound('correct');
                 const rect = clickedBtn.getBoundingClientRect();
-                window.GameHub.triggerVFX(rect.left + rect.width/2, rect.top);
+                window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top);
             }
-
-            const drumBtns = document.querySelectorAll('.rg-drum-btn');
-            drumBtns.forEach(btn => btn.disabled = true);
+            document.querySelectorAll('.rg-drum-btn').forEach(btn => btn.disabled = true);
             document.getElementById('rg-listen-btn').disabled = true;
-
-            setTimeout(nextRound, 1500);
-
+            later(nextRound, 1500);
         } else {
-            // Wrong logic
+            mistakes[levelIndex]++;
+            tracker()?.mistake(levelIndex + 1);
             clickedBtn.classList.add('wrong');
             document.getElementById('rg-instruction-text').innerText = "Oops! Listen again and count the beats.";
-            
             if (mouth) {
-                mouth.className = 'rg-mouth o'; // Surprised face
-                setTimeout(() => resetMouth(), 1000);
+                mouth.className = 'rg-mouth o';
+                later(resetMouth, 1000);
             }
-
             if (window.GameHub) window.GameHub.playSound('wrong');
-
-            setTimeout(() => {
-                clickedBtn.classList.remove('wrong');
-            }, 600);
+            later(() => clickedBtn.classList.remove('wrong'), 600);
         }
     }
 
-window.nextRound = nextRound;
-window.previousRound = previousRound;
 })();

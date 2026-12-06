@@ -1,13 +1,24 @@
 /**
 Game: Text Hunter (Answering Wh-questions)
-Filename: text_hunter.js
+Filename: wh-questions.js
 Logic: Read short sentences and tap the word that answers the question.
 Dyslexia Focus: Scanning for specific information, focus, and reducing impulsivity.
+
+Scoring: 10 points per round, minus 2 per mistake (never below 0).
+Mistake: tapping a word that is not the answer.
 */
 (function() {
+const GAME_ID = 'wh-questions';
+const MAX_POINTS = 10;
+const PENALTY = 2;
+
 let levelIndex = 0;
 let score = 0;
 let currentStage = null;
+let levelLocked = false;
+let pendingTimer = null;
+
+const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
 
 const gameData = [
      { sentences: "The cat sat on the mat.", question: "Where did the cat sit?", target: "mat", instruction: "Find the place (WHERE)." },
@@ -32,36 +43,63 @@ const gameData = [
      { sentences: "Mom is eating pizza in the kitchen. Dad is eating cake in the garden.", question: "What is Dad eating?", target: "cake", instruction: "Read carefully! Find what DAD is eating." }
 ];
 
- window.initGame = function(containerId) {
+// mistakes[level] = wrong taps in that round. Hidden from the UI, read by the tracker.
+let mistakes = gameData.map(() => 0);
+// completed[level] = true once answered correctly (prevents re-scoring when navigating back)
+let completed = gameData.map(() => false);
+
+function sfx(type) { if (window.GameHub) window.GameHub.playSound(type); }
+function vfx(x, y) { if (window.GameHub && x !== undefined) window.GameHub.triggerVFX(x, y); }
+function speak(text) { if (window.GameHub) window.GameHub.speak(text, 'en-US'); }
+function levelPoints() { return Math.max(0, MAX_POINTS - PENALTY * mistakes[levelIndex]); }
+function updateScoreUI() { const el = document.getElementById('score-val'); if (el) el.textContent = score; }
+function reportStats(finished) {
+    window.dispatchEvent(new CustomEvent('game:stats', { detail: { game: GAME_ID, score, mistakes: [...mistakes], finished } }));
+}
+window.getGameStats = () => ({ game: GAME_ID, score, mistakes: [...mistakes] });
+
+window.initGame = function(containerId) {
      currentStage = document.getElementById(containerId);
      if (!currentStage) return;
+     clearTimeout(pendingTimer);
      levelIndex = 0;
      score = 0;
+     mistakes = gameData.map(() => 0);
+     completed = gameData.map(() => false);
+     tracker()?.start({
+       gameCode: currentStage.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+       roundCount: gameData.length,
+       gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+     });
      renderLevel(currentStage);
  };
 
  function renderLevel(stage) {
      const data = gameData[levelIndex];
+     if (!data) return;
+     tracker()?.setCurrentRound(levelIndex + 1);
      const words = data.sentences.split(' ');
-     
+     levelLocked = completed[levelIndex];
+
      stage.innerHTML = `
          <style>
              .hunter-container { display: flex; flex-direction: column; align-items: center; gap: 25px; padding: 20px; font-family: 'Open Sans', system-ui, sans-serif; max-width: 600px; margin: 0 auto; }
              .question-box { background: #EBF8FF; border: 2px solid #4299E1; padding: 20px; border-radius: 15px; text-align: center; width: 100%; }
              .question-text { font-size: 1.5rem; font-weight: bold; color: #2B6CB0; margin-bottom: 10px; }
-             .hint-text { font-size: 1rem; color: #4A5568; font-style: italic; }
              .text-display { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); line-height: 2; font-size: 1.4rem; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; border: 1px solid #E2E8F0; }
              .word-token { padding: 2px 6px; border-radius: 4px; cursor: pointer; transition: all 0.2s; color: #2D3748; user-select: none; }
              .word-token:hover { background: #EDF2F7; color: #2B6CB0; }
              .word-token.correct { background: #C6F6D5; color: #22543D; font-weight: bold; transform: scale(1.1); }
              .word-token.wrong { background: #FED7D7; color: #742A2A; text-decoration: line-through; }
              .status-bar { display: flex; justify-content: space-between; align-items: center; width: 100%; color: #718096; font-weight: bold; }
+             .listen-btn { background: #4299E1; color: white; border: none; border-radius: 20px; padding: 6px 14px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+             .listen-btn:active { transform: scale(0.96); }
          </style>
          <div class="hunter-container">
              <div class="status-bar">
-                 <button id="prev-btn" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color:#718096; visibility: ${levelIndex > 0 ? 'visible' : 'hidden'};">⬅️ Previous</button>
                  <span>Round: ${levelIndex + 1} / ${gameData.length}</span>
-                 <span>Score: ${score}</span>
+                 <button id="listen-btn" class="listen-btn">🔊 Listen</button>
+                 <span>Score: <b id="score-val">${score}</b></span>
              </div>
              <div class="question-box">
                  <div class="question-text">${data.question}</div>
@@ -69,44 +107,53 @@ const gameData = [
              <div class="text-display" id="text-display"></div>
          </div>
      `;
-     
-     const prevBtn = document.getElementById('prev-btn');
-     if (prevBtn) prevBtn.onclick = previousRound;
+
+     document.getElementById('listen-btn').onclick = () => speak(data.instruction);
 
      const display = document.getElementById('text-display');
      words.forEach((word) => {
          const span = document.createElement('span');
          span.className = 'word-token';
          span.innerText = word;
-         const cleanWord = word.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"");
+         const cleanWord = word.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
+         if (levelLocked && cleanWord.toLowerCase() === data.target.toLowerCase()) span.classList.add('correct');
          span.onclick = (e) => {
+             if (levelLocked || span.classList.contains('correct')) return;
              if (cleanWord.toLowerCase() === data.target.toLowerCase()) {
-                 if (!span.classList.contains('correct')) {
-                     score++;
-                     span.classList.add('correct');
-                     if (window.GameHub) {
-                         window.GameHub.playSound('correct');
-                         window.GameHub.triggerVFX(e.clientX, e.clientY);
-                     }
-                     setTimeout(nextRound, 1500);
-                 }
+                 levelLocked = true;
+                 completed[levelIndex] = true;
+                 span.classList.add('correct');
+                 score += levelPoints();
+                 updateScoreUI();
+                 reportStats(false);
+                 sfx('correct');
+                 vfx(e.clientX, e.clientY);
+                 pendingTimer = setTimeout(nextRound, 1500);
              } else {
-                 if (window.GameHub) window.GameHub.playSound('wrong');
+                 mistakes[levelIndex]++;
+                 tracker()?.mistake(levelIndex + 1);
+                 sfx('wrong');
                  span.classList.add('wrong');
                  setTimeout(() => span.classList.remove('wrong'), 500);
              }
          };
          display.appendChild(span);
      });
+
+     speak(data.instruction);
  }
 
  function nextRound() {
+     clearTimeout(pendingTimer);
+     const isLast = levelIndex >= gameData.length - 1;
+     if (isLast) tracker()?.finish(); else tracker()?.flush();
      levelIndex++;
      if (levelIndex >= gameData.length) {
+         reportStats(true);
          if (window.GameHub?.showComplete) {
-             window.GameHub.showComplete("Elite Hunter!", `You answered every question correctly! Final Score: ${score}`);
+             window.GameHub.showComplete("Elite Hunter!", `You answered every question! Final Score: ${score}`);
          } else {
-             alert(`Elite Hunter! You answered every question correctly! Final Score: ${score}`);
+             alert(`Elite Hunter! You answered every question! Final Score: ${score}`);
          }
      } else {
          renderLevel(currentStage);
@@ -115,11 +162,11 @@ const gameData = [
 
  function previousRound() {
      if (levelIndex > 0) {
+         clearTimeout(pendingTimer);
          levelIndex--;
          renderLevel(currentStage);
      }
  }
  window.nextRound = nextRound;
-window.previousRound = previousRound;
+ window.previousRound = previousRound;
 })();
-

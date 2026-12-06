@@ -1,90 +1,82 @@
 /**
- * Distinguishing Images  (Reading > Pre-reading Readiness)
+ * Distinguishing Images (Reading > Pre-reading Readiness)
  * Filename: games/reading/readiness/distinguishing-images.js
  *
  * 15 LEVELS
- *   1-5    Colour contrast: find the item that looks different (unchanged from the old version)
- *   6-15   Find the hidden object (figure-ground). A small card in the corner of the board shows
- *          what to find; the object is hidden somewhere in a busy, detailed picture.
- *            6-9    find 1 object   (clutter and camouflage grow each level)
- *            10-12  find 2 objects
- *            13-15  find 3 objects
- *          Every found object reacts (the rocket launches, the fish jumps, the car drives off ...)
- *          with its own synthesized sound.  Tapping the corner card says the object's name again.
+ *   1-5    Colour contrast: find the item that looks different (fixed pairs)
+ *   6-15   Find the hidden object(s). Targets are fixed per level, clutter and layout are random.
+ *            6-9 one object, 10-12 two objects, 13-15 three objects
+ *
+ * MISTAKE: any tap that does not find a target (a wrong card on levels 1-5,
+ *          any tap that is not on a target on levels 6-15). Tracked, never shown.
+ * SCORE:   10 points per level, minus 2 per mistake on that level (never below 0).
  *
  * HOW TO EDIT
- *   CONFIG       hints on/off, how many seconds before a hint, hint circle size ... (just below)
- *   FG_LEVELS    one row per hidden-object level: how many objects, how big, how much clutter,
- *                how sneaky the clutter is (mode), theme, overlap.
- *   TARGETS      the 15 objects that can be hidden (each has its own reaction `fx` and sound `sfx`).
- *   EXTRA        more pictures used only as clutter.
- *   Pictures use the PNGs from Static/Icons (window.EmojiToImageMap); the emoji is the fallback.
- *
- * You can also change the settings WITHOUT touching this file by defining, before the game loads:
- *   window.DISTINGUISH_CONFIG = { hints: { enabled: false } };
- *   window.DISTINGUISH_CONFIG = { hints: { afterSeconds: 20, repeatSeconds: 10 } };
+ *   CONTRAST_PAIRS   the five colour-contrast levels
+ *   HIDDEN_LEVELS    which objects are hidden on levels 6-15 (names must match TARGETS)
+ *   FG_LEVELS        per-level settings for the busy picture (size, clutter, mode, theme)
+ *   TARGETS / EXTRA  the object pool and extra clutter pictures
  */
 (function () {
     'use strict';
 
-    // =====================================================================
-    // SETTINGS
-    // =====================================================================
     const CONFIG = {
         hints: {
-            enabled: false,       // false = no hints at all
-            afterSeconds: 12,    // quiet time (nothing found) before the FIRST hint circle
-            repeatSeconds: 8,    // time between the following hints
-            afterMisses: 6,      // also hint after this many wrong taps in a row (0 = off)
-            startRadius: 105,    // size of the first hint circle (board is 340 units wide)
-            shrinkBy: 25,        // every new hint circle is this much smaller, until it just fits the object
-            stayMs: 4500         // how long a hint circle stays on screen
-        },
-        speakInstructions: false  // read "Find the key" aloud at the start of every hidden-object level
+            enabled: false,
+            afterSeconds: 12,
+            repeatSeconds: 8,
+            afterMisses: 6,
+            startRadius: 105,
+            shrinkBy: 25,
+            stayMs: 4500
+        }
     };
     (function applyOverrides() {
         const u = window.DISTINGUISH_CONFIG;
-        if (!u) return;
-        if (u.hints) Object.assign(CONFIG.hints, u.hints);
-        if (typeof u.speakInstructions === 'boolean') CONFIG.speakInstructions = u.speakInstructions;
+        if (u && u.hints) Object.assign(CONFIG.hints, u.hints);
     })();
 
-    // =====================================================================
-    // STATE
-    // =====================================================================
     const totalRounds = 15;
     const CONTRAST_LEVELS = 5;
+    const POINTS_PER_LEVEL = 10;
+    const POINTS_LOST_PER_MISTAKE = 2;
+
     let score = 0;
     let levelIndex = 0;
-    let currentStage = null;
-    let token = 0;              // bumped on every render; stale timers check it and do nothing
+    let token = 0;
     let hintTimer = null;
-    let plan = [];              // which objects are hidden in each hidden-object level
+    let mistakes = [];
+    let stageEl = null;
+    let speechText = '';
+    const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
 
     // =====================================================================
-    // STAGE 1 DATA (levels 1-5, unchanged)
+    // FIXED LEVEL DATA
     // =====================================================================
-    const itemPool = [
-        { char: '🍎', color: 'red' }, { char: '🍌', color: 'yellow' },
-        { char: '🍇', color: 'purple' }, { char: '🍓', color: 'red' },
-        { char: '🍊', color: 'orange' }, { char: '🍍', color: 'yellow' },
-        { char: '🥦', color: 'green' }, { char: '🍉', color: 'green' },
-        { char: '🐳', color: 'blue' }, { char: '🐧', color: 'black' },
-        { char: '🐞', color: 'red' }, { char: '☀️', color: 'yellow' }
+    const CONTRAST_PAIRS = [
+        { main: '🍎', odd: '🍌' },
+        { main: '🍇', odd: '🥦' },
+        { main: '🍊', odd: '🐳' },
+        { main: '🍓', odd: '🍍' },
+        { main: '🍉', odd: '🐞' }
     ];
 
-    // =====================================================================
-    // HIDDEN-OBJECT DATA (levels 6-15)
-    // =====================================================================
-    const VB_W = 340, VB_H = 330;       // the board is drawn in a 340 x 330 coordinate space
+    // Levels 6-15 (index 0-9 here). Each entry lists the names of the objects to find.
+    const HIDDEN_LEVELS = [
+        ['key'],
+        ['apple'],
+        ['fish'],
+        ['rocket'],
+        ['car', 'dog'],
+        ['butterfly', 'star'],
+        ['bee', 'sun'],
+        ['cat', 'drum', 'gift'],
+        ['balloon', 'ladybug', 'dog'],
+        ['gift', 'sun', 'rocket']
+    ];
 
-    // n       how many objects to find
-    // size    size of the hidden objects      clutter  how many other pictures      cmin/cmax  their sizes
-    // mode    'contrast' clutter has different colours (easy)
-    //         'camo'     clutter is mostly the SAME colour as the hidden object
-    //         'cat'      clutter is mostly the same kind of thing (and colour)
-    // gap     1 = clutter never overlaps, lower = more overlap (0.6 = heavy)
-    // peek    how many clutter pictures partly cover each hidden object
+    const VB_W = 340, VB_H = 330;
+
     const FG_LEVELS = [
         { n: 1, size: 58, clutter: 14, cmin: 34, cmax: 44, mode: 'contrast', gap: 1.00, theme: 'garden',  peek: 0 },
         { n: 1, size: 52, clutter: 18, cmin: 36, cmax: 46, mode: 'contrast', gap: 0.95, theme: 'sea',     peek: 0 },
@@ -100,7 +92,6 @@
 
     const P = (icon, name, color, cat, extra) => Object.assign({ icon, name, color, cat }, extra);
 
-    // The objects that can be hidden. fx = reaction, sfx = sound (both defined further down).
     const TARGETS = [
         P('🔑', 'key',       'yellow', 'object',  { fx: 'spin',     sfx: 'jingle'  }),
         P('🍎', 'apple',     'red',    'fruit',   { fx: 'bounce',   sfx: 'crunch'  }),
@@ -119,7 +110,6 @@
         P('☀️', 'sun',       'yellow', 'sky',     { fx: 'sunshine', sfx: 'sunrise' })
     ];
 
-    // Extra pictures, used only as clutter. Every icon here has a PNG in AssetsMapper.js.
     const EXTRA = [
         ['🍌', 'banana', 'yellow', 'fruit'], ['🍇', 'grapes', 'purple', 'fruit'], ['🍓', 'strawberry', 'red', 'fruit'],
         ['🍊', 'orange', 'orange', 'fruit'], ['🍍', 'pineapple', 'yellow', 'fruit'], ['🍉', 'watermelon', 'green', 'fruit'],
@@ -153,8 +143,15 @@
     ].map(e => P(e[0], e[1], e[2], e[3]));
 
     const POOL = TARGETS.concat(EXTRA);
-    const TWINS = { '🐟': '🐠', '🐠': '🐟' };   // pictures too alike to be used as clutter for each other
+    const TWINS = { '🐟': '🐠', '🐠': '🐟' };
     const isTwin = (a, b) => TWINS[a] === b || TWINS[b] === a;
+
+    function findTarget(name) {
+        const t = TARGETS.find(x => x.name === name);
+        if (!t) throw new Error('Unknown target: ' + name);
+        return t;
+    }
+    const PLAN = HIDDEN_LEVELS.map(names => names.map(findTarget));
 
     // =====================================================================
     // SMALL HELPERS
@@ -164,21 +161,24 @@
     function shuffle(a) {
         for (let i = a.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [a[i], a[j]] = [a[j], a[i]];
+            [a[i], a[j] ] = [a[j], a[i]];
         }
         return a;
+    }
+
+    function speakAgain() {
+        if (window.GameHub && speechText) window.GameHub.speak(speechText, 'en-US');
     }
 
     function iconSrc(icon) {
         const map = window.EmojiToImageMap || {};
         const bare = icon.replace(/️/g, '');
         for (const c of [icon, bare, bare + '️']) {
-            if (map[c]) return 'Static/Icons/' + map[c] + '.png';
+            if (map[c]) return (window.STATIC_URL || '/static/') + 'icons/' + map[c] + '.png';
         }
         return null;
     }
 
-    // A picture: the PNG icon, or the emoji text if there is no PNG / it fails to load
     function makeArt(icon) {
         const art = document.createElement('div');
         art.className = 'fg-art';
@@ -200,26 +200,8 @@
         return art;
     }
 
-    function speak(text) {
-        try { if (window.GameHub && typeof window.GameHub.speak === 'function') window.GameHub.speak(text, 'en-US'); } catch (e) { /* ignore */ }
-    }
-
-    // Which objects are hidden in each hidden-object level (no repeats inside a level, little repetition overall)
-    function makePlan() {
-        let deck = [];
-        plan = FG_LEVELS.map(cfg => {
-            const picks = [];
-            while (picks.length < cfg.n) {
-                if (!deck.length) deck = shuffle(TARGETS.slice());
-                const t = deck.pop();
-                if (!picks.includes(t)) picks.push(t);
-            }
-            return picks;
-        });
-    }
-
     // =====================================================================
-    // SOUND  (all synthesized with Web Audio, no files needed)
+    // SOUND (synthesized with Web Audio, no files needed)
     // =====================================================================
     const Snd = (function () {
         let ctx = null, nbuf = null;
@@ -232,7 +214,6 @@
             if (ctx.state === 'suspended') ctx.resume();
             return ctx;
         }
-        // o: type, f0, f1, path[[time,freq],...], dur, vol, t (delay), attack, lp (lowpass Hz), trem (tremolo Hz)
         function tone(o) {
             const c = ac(); if (!c) return;
             const dur = o.dur || .2, vol = o.vol || .2, t0 = c.currentTime + (o.t || 0);
@@ -258,7 +239,6 @@
             g.connect(c.destination);
             osc.start(t0); osc.stop(t0 + dur + .05);
         }
-        // o: filter, f0, f1, q, dur, vol, t, attack
         function noise(o) {
             const c = ac(); if (!c) return;
             if (!nbuf) {
@@ -340,7 +320,7 @@
     };
 
     // =====================================================================
-    // BACKGROUNDS: busy, detailed scenery (generated, so every round looks a little different)
+    // BACKGROUNDS
     // =====================================================================
     const THEMES = {
         garden:  { top: '#ecfccb', bot: '#bbf7d0' },
@@ -377,7 +357,7 @@
                     else if (i % 4 === 2) out += `<polyline points="${x},${y} ${x + 6},${y - 7} ${x + 12},${y} ${x + 18},${y - 7} ${x + 24},${y}" stroke="${pick(['#f472b6', '#60a5fa', '#34d399'])}" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".45"/>`;
                     else out += `<circle cx="${x}" cy="${y}" r="${rnd(3, 6)}" fill="${pick(['#fcd34d', '#f9a8d4', '#a7f3d0'])}" opacity=".5"/>`;
                     break;
-                default: // sky
+                default:
                     if (i % 3 === 0) out += `<ellipse cx="${x}" cy="${y}" rx="${rnd(14, 26)}" ry="${rnd(5, 9)}" fill="#fff" opacity=".5"/><ellipse cx="${x + 9}" cy="${y - 4}" rx="${rnd(8, 14)}" ry="${rnd(4, 7)}" fill="#fff" opacity=".5"/>`;
                     else if (i % 3 === 1) out += `<path d="M${x} ${y} q4 -5 8 0 q4 -5 8 0" stroke="#64748b" stroke-width="1.6" fill="none" opacity=".4" stroke-linecap="round"/>`;
                     else out += `<circle cx="${x}" cy="${y}" r="${rnd(1.5, 3)}" fill="#fff" opacity=".7"/>`;
@@ -409,7 +389,6 @@
         const diffColor = base.filter(p => !colors.has(p.color));
         const anyOther = base;
 
-        // weighted source lists per mode (the first non-empty list is the fallback)
         let sources;
         if (mode === 'contrast') sources = [[1, diffColor]];
         else if (mode === 'camo') sources = [[.8, sameCat.concat(colorOnly)], [.2, anyOther]];
@@ -430,7 +409,6 @@
 
     function layout(cfg, targets, clutter) {
         const M = 6;
-        // the corner card hides this part of the board: keep every picture out of it
         const cardW = (2 + 4 + targets.length * 13 + (targets.length - 1) * 1.2) * (VB_W / 100) + 6;
         const cardH = (2 + 19) * (VB_W / 100) + 4;
         const items = [];
@@ -443,7 +421,6 @@
             return true;
         };
 
-        // 1. the hidden objects (never touching each other)
         const tItems = [];
         targets.forEach(def => {
             const s = cfg.size;
@@ -451,11 +428,10 @@
                 const x = rnd(M + s / 2, VB_W - M - s / 2), y = rnd(M + s / 2, VB_H - M - s / 2);
                 if (free(x, y, s, 1.6, tItems)) { tItems.push({ x, y, s, rot: rnd(-8, 8), icon: def.icon, def }); return; }
             }
-            tItems.push({ x: rnd(120, 280), y: rnd(120, 280), s, rot: 0, icon: def.icon, def });   // never reached in practice
+            tItems.push({ x: rnd(120, 280), y: rnd(120, 280), s, rot: 0, icon: def.icon, def });
         });
         items.push(...tItems);
 
-        // 2. clutter that partly covers each hidden object (drawn on top of it, never hides it completely)
         const queue = clutter.slice();
         const peekers = [];
         tItems.forEach(t => {
@@ -469,14 +445,13 @@
             }
         });
 
-        // 3. the rest of the clutter, spread over the board
         const placed = items.concat(peekers);
         const rest = [];
         queue.forEach(p => {
             const s = rnd(cfg.cmin, cfg.cmax);
             let gap = cfg.gap;
             for (let tries = 0; tries < 70; tries++) {
-                if (tries && tries % 20 === 0) gap *= .9;     // squeeze in if the board is getting full
+                if (tries && tries % 20 === 0) gap *= .9;
                 const x = rnd(M + s / 2, VB_W - M - s / 2), y = rnd(M + s / 2, VB_H - M - s / 2);
                 if (free(x, y, s, gap, placed)) {
                     const it = { x, y, s, rot: rnd(-28, 28), icon: p.icon };
@@ -486,13 +461,11 @@
             }
         });
 
-        // draw order: clutter and hidden objects shuffled together, the "peeking" clutter always on top
         return { order: shuffle(rest.concat(tItems)).concat(peekers), targets: tItems };
     }
 
     // =====================================================================
-    // REACTIONS (what the object does when it is found)
-    // Each one returns how long it lasts (ms). Objects that fly off leave the board.
+    // REACTIONS
     // =====================================================================
     const A = (el, kf, opt) => el.animate(kf, Object.assign({ fill: 'forwards' }, opt));
     const glow = (el, color) => { el.style.filter = 'drop-shadow(0 0 7px ' + color + ') drop-shadow(0 0 14px ' + color + ')'; };
@@ -526,7 +499,6 @@
         an.onfinish = () => d.remove();
     }
 
-    // c = { item, scene, t (x, y, s in board units), k (pixels per board unit), later(fn, ms), center(), burst(), puff() }
     const FX = {
         spin(c) {
             glow(c.item, '#fde047');
@@ -747,38 +719,34 @@
     }
 
     // =====================================================================
-    // GAME SHELL (header, instruction, grid)
+    // GAME SHELL
     // =====================================================================
     const GRID_CSS = 'display: grid; gap: 10px; margin-bottom: 20px; min-height: 300px; align-items: center; justify-content: center; width: 100%;';
     const FG_GRID_CSS = 'display: block; width: 100%; margin: 0 auto 16px; min-height: 0;';
 
     window.initGame = function (containerId) {
-        currentStage = document.getElementById(containerId);
-        if (!currentStage) return;
-        currentStage.innerHTML = '';
+        const host = document.getElementById(containerId);
+        if (!host) return;
+        host.innerHTML = '';
+        injectStyles();
         levelIndex = 0;
         score = 0;
-        injectStyles();
-        makePlan();
+        mistakes = Array(totalRounds).fill(0);
+        tracker()?.start({
+            gameCode: host.dataset.gameCode || window.GAME_CONTEXT?.gameCode,
+            roundCount: totalRounds,
+            gameVersion: Number(host.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
+        });
 
         const gameWrapper = document.createElement('div');
         gameWrapper.className = 'game-wrapper';
         gameWrapper.style.cssText = `display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 100%; animation: fadeIn 0.5s ease; user-select: none; padding: 10px; box-sizing: border-box; justify-content: flex-start;`;
 
         const header = document.createElement('div');
-        header.style.cssText = "display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 350px; margin-bottom: 10px;";
-
-        const prevBtn = document.createElement('button');
-        prevBtn.id = "prev-btn";
-        prevBtn.innerText = "⬅️ Previous";
-        prevBtn.style.cssText = "background: none; border: none; cursor: pointer; font-size: 1.2rem; color: #718096; visibility: hidden;";
-        prevBtn.onclick = previousRound;
-
+        header.style.cssText = "display: flex; justify-content: center; align-items: center; width: 100%; max-width: 350px; margin-bottom: 10px;";
         const stats = document.createElement('div');
         stats.id = "game-stats";
-        stats.style.cssText = `font-weight: bold; color: #718096; font-size: 1rem; background: #EDF2F7; padding: 6px 14px; border-radius: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);`;
-
-        header.appendChild(prevBtn);
+        stats.style.cssText = `font-weight: bold; color: #718096; font-size: 1rem; background: #EDF2F7; padding: 6px 14px; border-radius: 50px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);`;
         header.appendChild(stats);
 
         const instruction = document.createElement('h2');
@@ -792,69 +760,87 @@
         gameWrapper.appendChild(header);
         gameWrapper.appendChild(instruction);
         gameWrapper.appendChild(grid);
-        currentStage.appendChild(gameWrapper);
+        host.appendChild(gameWrapper);
+
+        if (window.GameHub && typeof window.GameHub.addTool === 'function') {
+            window.GameHub.addTool('🔊 Listen', () => speakAgain());
+        }
 
         renderRound();
     };
 
+    window.GameStats = {
+        mistakes: () => mistakes.slice(),
+        score: () => score
+    };
+
+    function updateStats() {
+        const stats = document.getElementById('game-stats');
+        if (stats) stats.innerText = `Level: ${levelIndex + 1} / ${totalRounds} | Score: ${score}`;
+    }
+
+    function awardLevel() {
+        score += Math.max(0, POINTS_PER_LEVEL - POINTS_LOST_PER_MISTAKE * mistakes[levelIndex]);
+        updateStats();
+    }
+
     function renderRound() {
         token++;
+        solved = false;
+        mistakes[levelIndex] = 0;
         clearTimeout(hintTimer);
+        tracker()?.setCurrentRound(levelIndex + 1);
         const grid = document.getElementById('game-grid');
-        const stats = document.getElementById('game-stats');
         const instruction = document.getElementById('game-instruction');
-        const prevBtn = document.getElementById('prev-btn');
-        if (!grid) return;
+        if (!grid || !instruction) return;
 
         grid.innerHTML = '';
         grid.style.cssText = GRID_CSS;
-        stats.innerText = `Level: ${levelIndex + 1} / ${totalRounds} | Score: ${score}`;
-        if (prevBtn) prevBtn.style.visibility = levelIndex > 0 ? 'visible' : 'hidden';
+        updateStats();
 
         if (levelIndex < CONTRAST_LEVELS) setupContrastStage(grid, instruction);
         else setupFindStage(grid, instruction, levelIndex - CONTRAST_LEVELS);
     }
 
     // =====================================================================
-    // LEVELS 1-5: colour contrast (unchanged)
+    // LEVELS 1-5: colour contrast
     // =====================================================================
     function setupContrastStage(grid, instruction) {
-        instruction.innerText = "Find the item that looks different!";
-        grid.style.gridTemplateColumns = "repeat(3, 100px)";
-        let main = itemPool[Math.floor(Math.random() * itemPool.length)];
-        let odd = itemPool[Math.floor(Math.random() * itemPool.length)];
-        while (odd.color === main.color || odd.char === main.char) {
-            odd = itemPool[Math.floor(Math.random() * itemPool.length)];
-        }
-        createGrid(grid, 9, main.char, odd.char);
-    }
+        const my = token;
+        const pair = CONTRAST_PAIRS[levelIndex];
+        speechText = "Find the item that looks different!";
+        instruction.innerText = speechText;
+        speakAgain();
 
-    function createGrid(grid, count, mainChar, oddChar) {
-        const oddIndex = Math.floor(Math.random() * count);
-        for (let i = 0; i < count; i++) {
-            const char = (i === oddIndex) ? oddChar : mainChar;
-            const card = createCard(char);
+        const oddIndex = levelIndex % 9;   // fixed position per level
+        for (let i = 0; i < 9; i++) {
+            const isOdd = i === oddIndex;
+            const card = createCard(isOdd ? pair.odd : pair.main);
             card.onclick = (e) => {
-                if (i === oddIndex) onCorrect(e, card, grid);
+                if (my !== token || solved) return;
+                if (isOdd) onCorrect(e, card, grid, my);
                 else onWrong(card);
             };
             grid.appendChild(card);
         }
+        grid.style.gridTemplateColumns = "repeat(3, 100px)";
     }
+
+    let solved = false;
 
     function createCard(symbol) {
         const card = document.createElement('button');
         card.innerText = symbol;
-        card.classList = 'option-icon';
+        card.className = 'option-icon';
         card.style.cssText = `font-size: 40px; width: 90px; height: 90px; border: 3px solid #E2E8F0; border-radius: 20px; background: white; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); outline: none; margin: auto;`;
         card.onmouseenter = () => card.style.transform = "scale(1.05)";
         card.onmouseleave = () => card.style.transform = "scale(1)";
         return card;
     }
 
-    function onCorrect(e, card, grid) {
-        score++;
-        updateStats();
+    function onCorrect(e, card, grid, my) {
+        solved = true;
+        awardLevel();
         if (window.GameHub) {
             window.GameHub.triggerVFX(e.clientX, e.clientY);
             window.GameHub.playSound('correct');
@@ -862,11 +848,12 @@
         card.style.background = "#C6F6D5";
         card.style.borderColor = "#48BB78";
         grid.querySelectorAll('button').forEach(b => b.style.pointerEvents = 'none');
-        const my = token;
         setTimeout(() => { if (my === token) nextRound(); }, 800);
     }
 
     function onWrong(card) {
+        tracker()?.mistake(levelIndex + 1);
+        mistakes[levelIndex]++;
         if (window.GameHub) window.GameHub.playSound('wrong');
         card.style.animation = "shake 0.4s";
         card.style.background = "#FFF5F5";
@@ -876,11 +863,6 @@
             card.style.background = "white";
             card.style.borderColor = "#E2E8F0";
         }, 400);
-    }
-
-    function updateStats() {
-        const stats = document.getElementById('game-stats');
-        if (stats) stats.innerText = `Level: ${levelIndex + 1} / ${totalRounds} | Score: ${score}`;
     }
 
     // =====================================================================
@@ -895,13 +877,14 @@
 
     function setupFindStage(grid, instruction, k) {
         const my = token;
+        solved = false;
         const cfg = FG_LEVELS[k];
-        const defs = plan[k];
+        const defs = PLAN[k];
         const later = (fn, ms) => setTimeout(() => { if (my === token) fn(); }, ms);
 
-        const text = instructionFor(defs);
-        instruction.innerText = text;
-        if (CONFIG.speakInstructions) speak(text.replace('!', ''));
+        speechText = instructionFor(defs);
+        instruction.innerText = speechText;
+        speakAgain();
 
         grid.style.cssText = FG_GRID_CSS;
         const scene = document.createElement('div');
@@ -909,10 +892,9 @@
         scene.innerHTML = bgSvg(cfg.theme);
         grid.appendChild(scene);
 
-        // --- pictures ---
         const clutter = pickClutter(defs, cfg.mode, cfg.clutter);
         const lay = layout(cfg, defs, clutter);
-        const targets = lay.targets;                       // { x, y, s, def, el, found }
+        const targets = lay.targets;
         lay.order.forEach(it => {
             const el = document.createElement('div');
             el.className = 'fg-item' + (it.def ? ' fg-target' : '');
@@ -927,7 +909,6 @@
             if (it.def) { el.dataset.name = it.def.name; it.found = false; }
         });
 
-        // --- the corner card: what to find (tap it to hear the name again) ---
         const card = document.createElement('div');
         card.className = 'fg-card';
         card.title = 'Tap to hear it';
@@ -943,11 +924,10 @@
             card.appendChild(slot);
             slotOf.set(t, slot);
         });
-        card.addEventListener('click', e => { e.stopPropagation(); speak(instructionFor(defs).replace('!', '')); });
+        card.addEventListener('click', e => { e.stopPropagation(); speakAgain(); });
         scene.appendChild(card);
 
-        // --- helpers ---
-        const sceneK = () => scene.offsetWidth / VB_W;       // pixels per board unit
+        const sceneK = () => scene.offsetWidth / VB_W;
         const centerOf = el => {
             const r = el.getBoundingClientRect(), s = scene.getBoundingClientRect();
             const ratio = s.width / (scene.offsetWidth || 1) || 1;
@@ -990,6 +970,8 @@
         }
 
         function miss(ux, uy) {
+            mistakes[levelIndex]++;
+            tracker()?.mistake(levelIndex + 1);
             const r = document.createElement('div');
             r.className = 'fg-ripple';
             r.style.left = (ux / VB_W * 100) + '%';
@@ -1009,8 +991,6 @@
             doneCount++;
             missStreak = 0;
             hintStep = 0;
-            score++;
-            updateStats();
             clearHints();
             slotOf.get(t).classList.add('done');
             if (window.GameHub) {
@@ -1028,19 +1008,25 @@
             later(() => { if (SFX[t.def.sfx]) SFX[t.def.sfx](); }, 120);
             const ms = (FX[t.def.fx] || FX.bounce)(ctx);
             longest = Math.max(longest, ms);
-            later(() => speak(t.def.name), Math.min(ms, 900) + 150);
+            later(() => speakName(t.def.name), Math.min(ms, 900) + 150);
 
             if (doneCount >= targets.length) {
+                solved = true;
                 clearTimeout(hintTimer);
+                awardLevel();
+
                 later(() => nextRound(), longest + 900);
             } else {
                 armHint(CONFIG.hints.afterSeconds);
             }
         }
 
-        // --- taps on the board ---
+        function speakName(name) {
+            if (window.GameHub) window.GameHub.speak(name, 'en-US');
+        }
+
         scene.addEventListener('click', e => {
-            if (my !== token || doneCount >= targets.length) return;
+            if (my !== token || solved) return;
             const r = scene.getBoundingClientRect();
             if (!r.width || !r.height) return;
             const ux = (e.clientX - r.left) / r.width * VB_W, uy = (e.clientY - r.top) / r.height * VB_H;
@@ -1062,13 +1048,18 @@
     // =====================================================================
     function nextRound() {
         if (levelIndex < totalRounds - 1) {
+            tracker()?.flush();
             levelIndex++;
             renderRound();
         } else {
             token++;
             clearTimeout(hintTimer);
-            if (window.GameHub?.showComplete) {
-                window.GameHub.showComplete("Master Explorer!", `You completed all 15 levels with a score of ${score}!`);
+            tracker()?.finish();
+            if (window.GameHub && window.GameHub.showComplete) {
+                window.GameHub.showComplete(
+                    "Master Explorer!",
+                    `You completed all 15 levels! Score: ${score} / ${totalRounds * POINTS_PER_LEVEL}`
+                );
             }
         }
     }
