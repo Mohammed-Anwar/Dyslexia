@@ -2,11 +2,19 @@
  * Game: The Intruder (Identifying Sentences that Do Not Belong)
  * Filename: belonging-phrases.js
  * Logic: Read a short passage and identify the "intruder" sentence that doesn't fit the topic.
- * Dyslexia Focus: Sustained attention and topical cohesion.
+ * Dyslexia Focus: Sustained attention, topical cohesion, and semantic (meaning-based) reading.
+ *
+ * Levels (6 passages, 3 tiers):
+ *   Starter  : the intruder is clearly from another world (e.g. batteries in an ocean story).
+ *   Explorer : the intruder is near the topic but does not serve its idea; one level uses a
+ *              word that means something different (lexical trap: "wave").
+ *   Master   : a short paragraph whose sentences must stay in order; the intruder breaks the
+ *              thread. Sentences are NOT shuffled on these levels.
  *
  * Scoring: 10 points for finding the intruder on the first try, 5 points if the passage needed mistakes, 0 if skipped.
  * Mistakes: each tap on a sentence that belongs to the topic. Stored per level in `mistakes` (never shown in the UI).
- * Randomness: the order of the sentences inside a passage is shuffled; the order of the passages is fixed.
+ * Audio: the instruction, the topic, and the explanation can each be heard via the 🔊 buttons.
+ * Randomness: the order of sentences is shuffled on Starter and Explorer levels only.
  */
 
 (function() {
@@ -21,21 +29,16 @@
     let trackingFinished = false;  // finish() and the completion popup run only once per session
     const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
 
+    const INSTRUCTION_SENTENCES = "Tap the sentence that does NOT belong to the topic!";
+    const INSTRUCTION_PARAGRAPH = "Read the sentences in order. Tap the sentence that breaks the order!";
+
     const gameData = [
+        // ---------- STARTER ----------
         {
-            topic: "Baking Cookies",
-            sentences: [
-                { text: "First, mix the sugar and butter in a large bowl.", belongs: true },
-                { text: "Then, add the chocolate chips to the dough.", belongs: true },
-                { text: "Most bicycles have two wheels and a chain.", belongs: false },
-                { text: "Finally, bake the cookies in the oven for ten minutes.", belongs: true }
-            ],
-            hint: "One sentence is talking about transportation instead of food!",
-            explanation: "The bicycle sentence doesn't fit! We are talking about baking cookies.",
-            instruction: "Read the passage about baking cookies. Tap the sentence that does not belong."
-        },
-        {
+            tier: "Starter",
             topic: "The Ocean",
+            ordered: false,
+            instruction: INSTRUCTION_SENTENCES,
             sentences: [
                 { text: "Dolphins are mammals that live in the sea.", belongs: true },
                 { text: "The water is very salty and blue.", belongs: true },
@@ -43,44 +46,81 @@
                 { text: "I need to buy new batteries for my flashlight.", belongs: false }
             ],
             hint: "Which sentence has nothing to do with the sea?",
-            explanation: "Batteries don't belong in a story about the ocean!",
-            instruction: "Read the passage about the ocean. Tap the sentence that does not belong."
+            explanation: "Flashlight batteries aren't part of the ocean!"
         },
         {
-            topic: "Playing Soccer",
+            tier: "Starter",
+            topic: "Baking Cookies",
+            ordered: false,
+            instruction: INSTRUCTION_SENTENCES,
             sentences: [
-                { text: "The players ran across the green field.", belongs: true },
-                { text: "The goalie blocked the ball from entering the net.", belongs: true },
-                { text: "Penguins are birds that cannot fly.", belongs: false },
-                { text: "The referee blew the whistle to start the game.", belongs: true }
+                { text: "First, mix the sugar and butter in a large bowl.", belongs: true },
+                { text: "Then, add the chocolate chips to the dough.", belongs: true },
+                { text: "Most bicycles have two wheels and a chain.", belongs: false },
+                { text: "Finally, bake the cookies in the oven for ten minutes.", belongs: true }
             ],
-            hint: "Is there an animal hiding in this sports story?",
-            explanation: "Penguins are cool, but they aren't part of a soccer game!",
-            instruction: "Read the passage about playing soccer. Tap the sentence that does not belong."
+            hint: "One sentence is talking about transportation instead of food!",
+            explanation: "A bicycle is not an ingredient or a step in baking."
+        },
+
+        // ---------- EXPLORER ----------
+        {
+            tier: "Explorer",
+            topic: "Sea Animals",
+            ordered: false,
+            instruction: INSTRUCTION_SENTENCES,
+            sentences: [
+                { text: "Sea turtles swim long distances to find food.", belongs: true },
+                { text: "Octopuses can change their color to hide from predators.", belongs: true },
+                { text: "Building sandcastles on the beach is a fun summer activity.", belongs: false },
+                { text: "Some sharks have rows of sharp teeth.", belongs: true }
+            ],
+            hint: "The beach is near the sea, but is this sentence about sea animals?",
+            explanation: "Sandcastles are close to the sea, but this sentence doesn't tell us about sea animals!"
         },
         {
-            topic: "Brushing Your Teeth",
+            tier: "Explorer",
+            topic: "Ocean Waves",
+            ordered: false,
+            instruction: INSTRUCTION_SENTENCES,
             sentences: [
-                { text: "Put a small squeeze of toothpaste on the brush.", belongs: true },
-                { text: "Squirrels love to hide acorns in the ground.", belongs: false },
-                { text: "Brush in small circles for two minutes.", belongs: true },
-                { text: "Rinse your mouth with water when you are finished.", belongs: true }
+                { text: "Ocean waves are made by wind blowing across the water.", belongs: true },
+                { text: "Surfers ride the waves at the beach on sunny days.", belongs: true },
+                { text: "Maya gave a friendly wave to her grandmother across the room.", belongs: false },
+                { text: "Scientists study how waves carry energy across the sea.", belongs: true }
             ],
-            hint: "Does a squirrel help you clean your teeth?",
-            explanation: "The squirrel sentence is the intruder!",
-            instruction: "Read the passage about brushing your teeth. Tap the sentence that does not belong."
+            hint: "One sentence uses the word 'wave' in a different way. Look closely!",
+            explanation: "In that sentence, 'wave' means moving your hand, not a wave in the sea."
+        },
+
+        // ---------- MASTER (paragraphs: order matters) ----------
+        {
+            tier: "Master",
+            topic: "Making a Sandwich",
+            ordered: true,
+            instruction: INSTRUCTION_PARAGRAPH,
+            sentences: [
+                { text: "First, take two slices of bread from the bag.", belongs: true },
+                { text: "Next, spread a layer of peanut butter on one slice.", belongs: true },
+                { text: "The bus to the city stopped at the station this morning.", belongs: false },
+                { text: "Then, add a few slices of banana and close the sandwich.", belongs: true }
+            ],
+            hint: "Read the steps again. Which sentence jumps away from making the sandwich?",
+            explanation: "The bus sentence breaks the steps of making a sandwich!"
         },
         {
-            topic: "Outer Space",
+            tier: "Master",
+            topic: "Planting a Seed",
+            ordered: true,
+            instruction: INSTRUCTION_PARAGRAPH,
             sentences: [
-                { text: "Astronauts wear special suits to breathe.", belongs: true },
-                { text: "The moon orbits around the Earth.", belongs: true },
-                { text: "The library is a quiet place to read books.", belongs: false },
-                { text: "Stars are massive balls of burning gas.", belongs: true }
+                { text: "First, dig a small hole in the soil.", belongs: true },
+                { text: "Place the seed inside and cover it gently.", belongs: true },
+                { text: "Penguins waddle across the ice in Antarctica.", belongs: false },
+                { text: "Water the soil every morning and evening.", belongs: true }
             ],
-            hint: "Find the sentence that belongs in a building, not in space.",
-            explanation: "The library is on Earth, not in outer space!",
-            instruction: "Read the passage about outer space. Tap the sentence that does not belong."
+            hint: "Follow the story from the first step to the last. Which sentence doesn't continue it?",
+            explanation: "The penguin sentence jumps away from planting a seed, so it breaks the story."
         }
     ];
 
@@ -97,10 +137,12 @@
         trackingFinished = false;
     }
 
+    function speak(text) {
+        if (window.GameHub && text) window.GameHub.speak(text);
+    }
+
     function speakInstruction() {
-        if (window.GameHub && gameData[levelIndex]) {
-            window.GameHub.speak(gameData[levelIndex].instruction);
-        }
+        if (gameData[levelIndex]) speak(gameData[levelIndex].instruction);
     }
 
     function finishGame() {
@@ -145,7 +187,7 @@
         advance();
     }
 
-    // Fisher-Yates shuffle (used only to mix the sentences inside one passage)
+    // Fisher-Yates shuffle (used only to mix sentences on non-paragraph levels)
     function shuffleArray(array) {
         for (let i = array.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
@@ -154,10 +196,15 @@
         return array;
     }
 
+    // Escapes text placed inside an HTML attribute (for the replay buttons)
+    function attr(text) {
+        return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    }
+
     function renderLevel(stage) {
         tracker()?.setCurrentRound(levelIndex + 1);
         const data = gameData[levelIndex];
-        const shuffledSentences = shuffleArray([...data.sentences]);
+        const sentences = data.ordered ? [...data.sentences] : shuffleArray([...data.sentences]);
 
         stage.innerHTML = `
             <style>
@@ -174,9 +221,25 @@
                 .header-stats {
                     display: flex;
                     justify-content: space-between;
+                    align-items: center;
                     width: 100%;
                     font-weight: bold;
                     color: #4A5568;
+                    gap: 10px;
+                }
+                .tier-badge {
+                    background: #EDF2F7;
+                    color: #4A5568;
+                    padding: 4px 14px;
+                    border-radius: 20px;
+                    font-size: 0.85rem;
+                    text-transform: uppercase;
+                    letter-spacing: 0.05em;
+                }
+                .topic-row {
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
                 }
                 .topic-header {
                     background: #2D3748;
@@ -187,10 +250,34 @@
                     font-weight: bold;
                     box-shadow: 0 4px 6px rgba(0,0,0,0.1);
                 }
+                .speak-topic-btn {
+                    width: 46px;
+                    height: 46px;
+                    border-radius: 50%;
+                    border: none;
+                    background: #4A90E2;
+                    color: white;
+                    font-size: 1.3rem;
+                    cursor: pointer;
+                    box-shadow: 0 3px 0 #2b6cb0;
+                }
+                .speak-topic-btn:active { transform: translateY(2px); box-shadow: none; }
+                .instruction-line {
+                    font-size: 1.2rem;
+                    font-weight: 700;
+                    color: #2D3748;
+                    text-align: center;
+                    background: #FFFBEB;
+                    border: 2px dashed #F6AD55;
+                    border-radius: 14px;
+                    padding: 12px 18px;
+                    width: 100%;
+                    line-height: 1.5;
+                }
                 .passage-box {
                     display: flex;
                     flex-direction: column;
-                    gap: 12px;
+                    gap: 14px;
                     width: 100%;
                 }
                 .sentence-card {
@@ -202,7 +289,7 @@
                     transition: all 0.2s;
                     font-size: 1.15rem;
                     color: #2D3748;
-                    line-height: 1.5;
+                    line-height: 1.6;
                     display: flex;
                     align-items: center;
                     gap: 15px;
@@ -233,19 +320,38 @@
                     font-size: 1.1rem;
                     padding: 10px;
                     border-radius: 10px;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    gap: 8px;
+                }
+                .replay-btn {
+                    border: none;
+                    background: #EDF2F7;
+                    border-radius: 50%;
+                    width: 38px;
+                    height: 38px;
+                    cursor: pointer;
+                    font-size: 1.1rem;
                 }
             </style>
 
             <div class="intruder-container">
                 <div class="header-stats">
                     <span>Passage: ${levelIndex + 1} / ${gameData.length}</span>
+                    <span class="tier-badge">${data.tier}</span>
                     <span>Score: <b id="score-value">${score}</b></span>
                 </div>
 
-                <div class="topic-header">Topic: ${data.topic}</div>
+                <div class="topic-row">
+                    <div class="topic-header">Topic: ${data.topic}</div>
+                    <button class="speak-btn speak-topic-btn" id="speak-topic" title="Listen to the topic">🔊</button>
+                </div>
+
+                <div class="instruction-line">${data.instruction}</div>
 
                 <div class="passage-box" id="passage">
-                    ${shuffledSentences.map(s => `
+                    ${sentences.map(s => `
                         <div class="sentence-card" data-belongs="${s.belongs}">
                             <span class="intruder-icon">🔍</span>
                             <span>${s.text}</span>
@@ -260,6 +366,22 @@
         const passage = document.getElementById('passage');
         const feedback = document.getElementById('feedback');
 
+        document.getElementById('speak-topic').addEventListener('click', () => {
+            speak(`Topic: ${data.topic}`);
+        });
+
+        // Shows a feedback message with a replay button that speaks the same text
+        function showFeedback(color, text) {
+            feedback.style.color = color;
+            feedback.innerHTML = `
+                <span>${text}</span>
+                <button class="replay-btn speak-btn" data-say="${attr(text)}" title="Listen">🔊</button>
+            `;
+            feedback.querySelector('.replay-btn').addEventListener('click', e => {
+                speak(e.currentTarget.dataset.say);
+            });
+        }
+
         passage.querySelectorAll('.sentence-card').forEach(card => {
             card.addEventListener('click', () => {
                 if (answered) return;
@@ -270,8 +392,7 @@
                     mistakes[levelIndex]++;
                     tracker()?.mistake(levelIndex + 1);
                     card.classList.add('wrong');
-                    feedback.style.color = "#C53030";
-                    feedback.innerHTML = `Wait, that sentence fits the topic! ${data.hint}`;
+                    showFeedback("#C53030", `Wait, that sentence fits the topic! ${data.hint}`);
 
                     if (window.GameHub) window.GameHub.playSound('wrong');
 
@@ -285,8 +406,7 @@
 
                     card.classList.add('correct');
                     card.querySelector('.intruder-icon').innerText = "🚫";
-                    feedback.style.color = "#2F855A";
-                    feedback.innerHTML = `Great catch! ${data.explanation}`;
+                    showFeedback("#2F855A", `Great catch! ${data.explanation}`);
 
                     passage.style.pointerEvents = 'none';
 
@@ -296,7 +416,10 @@
                         window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top + rect.height / 2);
                     }
 
-                    advanceTimer = setTimeout(() => { advanceTimer = null; advance(); }, 2500);
+                    // Read the short explanation aloud so the child hears why it was the intruder
+                    speak(data.explanation);
+
+                    advanceTimer = setTimeout(() => { advanceTimer = null; advance(); }, 3000);
                 }
             });
         });

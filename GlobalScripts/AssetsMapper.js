@@ -71,6 +71,7 @@ window.EmojiToImageMap = {
   "🌵": "cactus",
   "🌸": "cherry_blossom",
   "🌹": "rose",
+  "🌼": "tulip",
   "🌻": "sunflower",
   "🌽": "ear_of_corn",
   "🌾": "sheaf_of_rice",

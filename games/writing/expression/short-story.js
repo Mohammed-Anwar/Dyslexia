@@ -10,45 +10,69 @@ window.initGame = function (stageId) {
     { phase: 1, title: "The Growing Plant", instruction: "Put the sentences in order to tell the story of The Growing Plant.",
       panels: ["🌱", "🌤️💧", "🌸"],
       sentences: ["First, I plant a small seed.", "Then, the rain falls.", "Finally, it becomes a beautiful flower."],
-      scrambled: ["Finally, it becomes a beautiful flower.", "First, I plant a small seed.", "Then, the rain falls."] },
+      scrambled: ["Finally, it becomes a beautiful flower.", "First, I plant a small seed.", "Then, the rain falls."],
+      hint: "A seed is planted first, then the rain comes, and the flower grows at the end." },
     { phase: 1, title: "The Butterfly", instruction: "Put the sentences in order to tell the story of The Butterfly.",
       panels: ["🐛", "🛏️", "🦋"],
       sentences: ["First, the caterpillar eats leaves.", "Then, it sleeps in a small bed.", "Finally, it becomes a butterfly."],
-      scrambled: ["Then, it sleeps in a small bed.", "Finally, it becomes a butterfly.", "First, the caterpillar eats leaves."] },
+      scrambled: ["Then, it sleeps in a small bed.", "Finally, it becomes a butterfly.", "First, the caterpillar eats leaves."],
+      hint: "The caterpillar eats first. It becomes a butterfly only at the very end." },
     { phase: 1, title: "Baking a Cake", instruction: "Put the sentences in order to tell the story of Baking a Cake.",
       panels: ["🌾", "🔥", "🎂"],
       sentences: ["First, we mix flour and eggs.", "Then, we bake it in the oven.", "Finally, we eat the yummy cake."],
-      scrambled: ["Finally, we eat the yummy cake.", "First, we mix flour and eggs.", "Then, we bake it in the oven."] },
+      scrambled: ["Finally, we eat the yummy cake.", "First, we mix flour and eggs.", "Then, we bake it in the oven."],
+      hint: "You must mix the ingredients before you bake, and you eat the cake only at the end." },
     { phase: 1, title: "The Soccer Game", instruction: "Put the sentences in order to tell the story of The Soccer Game.",
       panels: ["👦", "⚽", "🏆"],
       sentences: ["First, the boy goes to the club.", "Then, he plays soccer very well.", "Finally, he wins a big trophy."],
-      scrambled: ["Then, he plays soccer very well.", "Finally, he wins a big trophy.", "First, the boy goes to the club."] },
+      scrambled: ["Then, he plays soccer very well.", "Finally, he wins a big trophy.", "First, the boy goes to the club."],
+      hint: "He goes to the club before he plays, and he wins the trophy after the game." },
     { phase: 1, title: "The Hungry Bird", instruction: "Put the sentences in order to tell the story of The Hungry Bird.",
       panels: ["🐤", "🪱", "😊"],
       sentences: ["First, the bird is very hungry.", "Then, it finds a worm to eat.", "Finally, it is full and happy."],
-      scrambled: ["Finally, it is full and happy.", "First, the bird is very hungry.", "Then, it finds a worm to eat."] },
+      scrambled: ["Finally, it is full and happy.", "First, the bird is very hungry.", "Then, it finds a worm to eat."],
+      hint: "The bird starts hungry. Then it finds food. At the end, it feels full and happy." },
 
     // --- Phase 2: Complete the story (Levels 6-10) ---
+    // answers: every accepted word for a blank. clue: shown when the answer is wrong.
     { phase: 2, title: "Winning the Trophy", instruction: "Type the missing words to finish the story: Winning the Trophy.",
       panels: ["👦", "⚽", "🏆"],
       textParts: ["First, the ", " goes to the club. Then, he plays ", " very well. Finally, he wins a big ", "."],
-      blanks: [{ answer: "boy", hint: "👦" }, { answer: "soccer", hint: "⚽" }, { answer: "trophy", hint: "🏆" }] },
+      blanks: [
+        { answers: ["boy"], hint: "👦", clue: "Think about who the story is about." },
+        { answers: ["soccer", "football"], hint: "⚽", clue: "Which game does he play at the club?" },
+        { answers: ["trophy", "cup"], hint: "🏆", clue: "What does he win at the end?" }
+      ] },
     { phase: 2, title: "The Hungry Bird", instruction: "Type the missing words to finish the story: The Hungry Bird.",
-      panels: ["🐤", "🪱", "😊"],
+      panels: ["🐦", "🪱", "😊"],
       textParts: ["First, the ", " is very hungry. Then, it finds a ", " to eat. Finally, it is full and ", "."],
-      blanks: [{ answer: "bird", hint: "🐤" }, { answer: "worm", hint: "🪱" }, { answer: "happy", hint: "😊" }] },
+      blanks: [
+        { answers: ["bird"], hint: "🐦", clue: "Which animal is hungry?" },
+        { answers: ["worm"], hint: "🪱", clue: "What does the bird find to eat?" },
+        { answers: ["happy"], hint: "😊", clue: "How does the bird feel at the end?" }
+      ] },
     { phase: 2, title: "Building a Sandcastle", instruction: "Type the missing words to finish the story: Building a Sandcastle.",
       panels: ["⛱️", "👧", "🏰"],
-      textParts: ["First, the girl goes to the ", ". Then, she builds a sand", " with her hands. Finally, she has a beautiful ", "."],
-      blanks: [{ answer: "beach", hint: "⛱️" }, { answer: "castle", hint: "🏰" }, { answer: "castle", hint: "🏰" }] },
+      textParts: ["First, the girl goes to the ", ". Then, she builds a ", " with her hands. Finally, she feels very ", "."],
+      blanks: [
+        { answers: ["beach"], hint: "⛱️", clue: "Where can you find sand and the sea?" },
+        { answers: ["sandcastle", "sand castle"], hint: "🏰", clue: "What does she build on the sand?" },
+        { answers: ["happy", "proud", "excited"], hint: "😊", clue: "How does she feel when she finishes?" }
+      ] },
     { phase: 2, title: "The Lost Dog", instruction: "Type the missing words to finish the story: The Lost Dog.",
       panels: ["🐕", "❓", "🏠"],
       textParts: ["First, the dog is ", ". Then, he cries because he is lost. Finally, a boy takes him ", "."],
-      blanks: [{ answer: "lost", hint: "🐕" }, { answer: "home", hint: "🏠" }] },
+      blanks: [
+        { answers: ["lost"], hint: "🐕", clue: "The dog cannot find his way. What is he?" },
+        { answers: ["home"], hint: "🏠", clue: "Where does the boy take the dog?" }
+      ] },
     { phase: 2, title: "Making Lemonade", instruction: "Type the missing words to finish the story: Making Lemonade.",
-      panels: ["🍋", "🥤", "😋"],
+      panels: ["🍋🍋", "🥤", "😋"],
       textParts: ["First, we squeeze the ", ". Then, we add water and sugar. Finally, we drink cold ", "."],
-      blanks: [{ answer: "lemons", hint: "🍋" }, { answer: "lemonade", hint: "🥤" }] },
+      blanks: [
+        { answers: ["lemons", "lemon"], hint: "🍋🍋🍋", clue: "We squeeze these yellow fruits first." },
+        { answers: ["lemonade", "juice", "lemon juice"], hint: "🥤", clue: "What do we make with the lemons, water and sugar?" }
+      ] },
 
     // --- Phase 3: Write your story (Levels 11-15) ---
     { phase: 3, title: "The Lost Dog", instruction: "Write a short story about The Lost Dog. Use the word bank.",
@@ -68,7 +92,7 @@ window.initGame = function (stageId) {
       wordBank: ["First", "Then", "Finally", "pack", "bag", "plane", "fly", "beach", "sun", "vacation"],
       requiredKeywords: ["plane", "beach", "vacation"] },
     { phase: 3, title: "The Treasure Hunt", instruction: "Write a short story about The Treasure Hunt. Use the word bank.",
-      panels: ["🗺️", "🚢", "💰"],
+      panels: ["🏴‍☠️", "🗺️", "🪙"],
       wordBank: ["First", "Then", "Finally", "map", "treasure", "ship", "sail", "find", "gold", "chest"],
       requiredKeywords: ["treasure", "ship", "gold"] }
   ];
@@ -87,6 +111,14 @@ window.initGame = function (stageId) {
     gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
   });
 
+  // Lowercase, strip punctuation, collapse spaces. Used for every typed answer.
+  const normalize = str => String(str).toLowerCase()
+    .replace(/[.,!?;:'"()\-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const matchesAny = (value, answers) => answers.some(a => normalize(a) === normalize(value));
+
   function say(text) {
     if (window.GameHub && text) window.GameHub.speak(text, 'en-US');
   }
@@ -95,6 +127,20 @@ window.initGame = function (stageId) {
     if (!el) return;
     el.classList.add('shake');
     setTimeout(() => el.classList.remove('shake'), 400);
+  }
+
+  function showHint(text) {
+    const box = currentStage.querySelector('#story-hint');
+    if (!box || !text) return;
+    box.textContent = '💡 ' + text;
+    box.classList.add('show');
+  }
+
+  function hideHint() {
+    const box = currentStage.querySelector('#story-hint');
+    if (!box) return;
+    box.classList.remove('show');
+    box.textContent = '';
   }
 
   function markMistake() {
@@ -152,12 +198,14 @@ window.initGame = function (stageId) {
   function addToStory(idx) {
     if (locked || Number.isNaN(idx) || placed.includes(idx)) return;
     placed.push(idx);
+    hideHint();
     renderPhase1();
   }
 
   function removeFromStory(pos) {
     if (locked) return;
     placed.splice(pos, 1);
+    hideHint();
     renderPhase1();
   }
 
@@ -175,10 +223,12 @@ window.initGame = function (stageId) {
       pages[pos].classList.toggle('incorrect', !ok);
     });
     if (allRight) {
+      hideHint();
       completeLevel(book);
     } else {
       markMistake();
       shake(book);
+      showHint(r.hint);
     }
   }
 
@@ -196,18 +246,26 @@ window.initGame = function (stageId) {
     const r = gameData[levelIndex];
     const inputs = [...currentStage.querySelectorAll('.story-blank')];
     if (inputs.some(inp => !inp.value.trim())) return;   // empty is not a mistake
+
     let wrong = false;
+    let firstClue = null;
     inputs.forEach((inp, i) => {
-      const ok = inp.value.trim().toLowerCase() === r.blanks[i].answer;
+      const ok = matchesAny(inp.value, r.blanks[i].answers);
       inp.classList.toggle('correct', ok);
       inp.classList.toggle('incorrect', !ok);
       inp.readOnly = ok;
-      if (!ok) wrong = true;
+      if (!ok) {
+        wrong = true;
+        if (firstClue === null) firstClue = r.blanks[i].clue;
+      }
     });
+
     if (wrong) {
       markMistake();
       shake(inputs.find(inp => inp.classList.contains('incorrect')));
+      showHint(firstClue);
     } else {
+      hideHint();
       completeLevel(currentStage.querySelector('.typing-story'));
     }
   }
@@ -284,16 +342,17 @@ window.initGame = function (stageId) {
         <div class="sentence-bank">
           ${r.scrambled.map((s, i) => `<div class="sentence-chip" draggable="true" data-idx="${i}">${s}</div>`).join('')}
         </div>
+        <div class="story-hint" id="story-hint"></div>
         <button class="game-btn success" id="check-btn" disabled>Check Story Order</button>`;
     } else if (r.phase === 2) {
       let html = '<div class="typing-story">';
       r.textParts.forEach((part, i) => {
         html += `<span class="story-text">${part}</span>`;
         if (i < r.blanks.length) {
-          html += `<span class="blank-wrap"><input type="text" class="story-blank" data-index="${i}" placeholder="?" autocomplete="off"><span class="blank-hint">${r.blanks[i].hint}</span></span>`;
+          html += `<span class="blank-wrap"><input type="text" class="story-blank" data-index="${i}" placeholder="?" autocomplete="off"><span class="gemoji blank-hint">${r.blanks[i].hint}</span></span>`;
         }
       });
-      html += '</div><button class="game-btn success" id="check-btn" disabled>Check Story</button>';
+      html += '</div><div class="story-hint" id="story-hint"></div><button class="game-btn success" id="check-btn" disabled>Check Story</button>';
       contentHTML = html;
     } else {
       contentHTML = `
@@ -344,6 +403,8 @@ window.initGame = function (stageId) {
         .story-blank.correct { border-bottom-color:var(--primary-green); background:rgba(72,187,120,0.2); }
         .story-blank.incorrect { border-bottom-color:#E53E3E; background:rgba(229,62,62,0.2); }
         .blank-hint { font-size:1.2rem; margin-top:2px; }
+        .story-hint { width:min(650px, 95%); min-height:0; box-sizing:border-box; padding:0 14px; border-radius:12px; border:2px dashed #F6AD55; background:#FFFBEB; color:#744210; font-weight:700; font-size:1rem; line-height:1.5; text-align:center; opacity:0; max-height:0; overflow:hidden; transition:opacity 0.3s ease, max-height 0.3s ease, padding 0.3s ease; }
+        .story-hint.show { opacity:1; max-height:200px; padding:12px 14px; }
         .story-textarea { width:100%; padding:20px; border:2px solid #E2E8F0; border-radius:12px; font-size:1.1rem; font-family:inherit; resize:vertical; outline:none; transition:var(--transition); background:white; line-height:1.8; user-select:text; -webkit-user-select:text; }
         .story-textarea:focus { border-color:var(--primary-blue); box-shadow:0 0 0 4px rgba(74,144,226,0.1); }
         .word-bank-container { margin-top:15px; padding:15px; background:#F7FAFC; border-radius:12px; }

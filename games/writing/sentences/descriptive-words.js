@@ -75,10 +75,13 @@ window.initGame = function (stageId) {
     "healthy-food-plate": "🍽️",
     "strong-camel-desert": "🐪",
     "active-farmer-food": "👨‍🌾",
-    "tall-boy-red-ball": "⚽",
-    "hungry-pelican-small-fish": "🐠",
+    "tall-boy-red-ball": "🏀",
+    "hungry-pelican-small-fish": {
+      src: "Static/Icons/pelican-small-fish.png",
+      fallback: "🦢🐠"
+    },
     "strong-camel-long-legs": "🐫",
-    "beautiful-flower-green-leaves": "🌸",
+    "beautiful-flower-green-leaves": "🌼",
     "fennec-fox-big-ears": "🦊",
     "cold-juice-glass": "🧃",
     "strong-camel-carrying": "🐪",
@@ -127,6 +130,16 @@ window.initGame = function (stageId) {
       renderLevel();
     }
   }
+  // Returns the HTML for a picture key.
+  // A plain string is an emoji; an object with src is an image file.
+  function pictureHTML(key) {
+    const v = IMAGES[key];
+    if (!v) return "❔";
+    if (typeof v === "string") return v;
+    return `<img src="${v.src}" alt="${key}"
+              style="max-width:100%; max-height:170px; object-fit:contain;"
+              onerror="this.parentNode.textContent='${v.fallback}'">`;
+  }
 
   function renderLevel() {
     const r = gameData[levelIndex];
@@ -159,7 +172,7 @@ window.initGame = function (stageId) {
           <span>${r.instruction}</span>
           <button class="listen-btn" id="dw-listen" title="Listen">🔊</button>
         </div>
-        <div class="dw-image-container gemoji">${IMAGES[r.image] || "❔"}</div>
+        <div class="dw-image-container gemoji">${pictureHTML(r.image)}</div>
         <div class="dw-sentence" id="dw-sentence"></div>
         ${r.phase === 3 ? '<div class="dw-trash" id="dw-trash">🗑️<br><small>Trash</small></div>' : ''}
         <div class="dw-pool" id="dw-pool"></div>

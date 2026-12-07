@@ -7,75 +7,100 @@ window.initGame = function (stageId) {
 
   const gameData = [
     // --- Phase 1: Build the sentences (Levels 1-5) ---
+    // Each line lists every acceptable answer in `answers`, so any correct word order is accepted.
     { phase: 1, event: "Birthday Party", instruction: "Put the words in order to build each line of the Birthday Party invitation.",
       lines: [
-        { scrambled: ["party", "my", "to", "come", "Please"], answer: "Please come to my party" },
-        { scrambled: ["is", "Sunday", "It", "on"], answer: "It is on Sunday" },
-        { scrambled: ["at", "house", "my", "It", "is"], answer: "It is at my house" }
+        { scrambled: ["party", "my", "to", "come", "Please"],
+          answers: ["Please come to my party", "Come to my party please"] },
+        { scrambled: ["is", "Sunday", "It", "on"],
+          answers: ["It is on Sunday", "On Sunday it is"] },
+        { scrambled: ["at", "house", "my", "It", "is"],
+          answers: ["It is at my house", "It is at my house", "At my house it is"] }
       ] },
     { phase: 1, event: "Graduation Party", instruction: "Put the words in order to build each line of the Graduation Party invitation.",
       lines: [
-        { scrambled: ["graduation", "my", "to", "come", "Please"], answer: "Please come to my graduation" },
-        { scrambled: ["is", "Friday", "It", "on"], answer: "It is on Friday" },
-        { scrambled: ["at", "school", "the", "It", "is"], answer: "It is at the school" }
+        { scrambled: ["graduation", "my", "to", "come", "Please"],
+          answers: ["Please come to my graduation", "Come to my graduation please"] },
+        { scrambled: ["is", "Friday", "It", "on"],
+          answers: ["It is on Friday", "On Friday it is"] },
+        { scrambled: ["at", "school", "the", "It", "is"],
+          answers: ["It is at the school", "At the school it is"] }
       ] },
     { phase: 1, event: "Football Match", instruction: "Put the words in order to build each line of the Football Match invitation.",
       lines: [
-        { scrambled: ["match", "football", "the", "to", "come", "Please"], answer: "Please come to the football match" },
-        { scrambled: ["is", "Saturday", "It", "on"], answer: "It is on Saturday" },
-        { scrambled: ["at", "stadium", "the", "It", "is"], answer: "It is at the stadium" }
+        { scrambled: ["match", "football", "the", "to", "come", "Please"],
+          answers: ["Please come to the football match", "Come to the football match please"] },
+        { scrambled: ["is", "Saturday", "It", "on"],
+          answers: ["It is on Saturday", "On Saturday it is"] },
+        { scrambled: ["at", "stadium", "the", "It", "is"],
+          answers: ["It is at the stadium", "At the stadium it is"] }
       ] },
     { phase: 1, event: "BBQ Party", instruction: "Put the words in order to build each line of the BBQ Party invitation.",
       lines: [
-        { scrambled: ["party", "BBQ", "our", "to", "come", "Please"], answer: "Please come to our BBQ party" },
-        { scrambled: ["is", "Sunday", "It", "on"], answer: "It is on Sunday" },
-        { scrambled: ["in", "garden", "the", "It", "is"], answer: "It is in the garden" }
+        { scrambled: ["party", "BBQ", "our", "to", "come", "Please"],
+          answers: ["Please come to our BBQ party", "Come to our BBQ party please"] },
+        { scrambled: ["is", "Sunday", "It", "on"],
+          answers: ["It is on Sunday", "On Sunday it is"] },
+        { scrambled: ["in", "garden", "the", "It", "is"],
+          answers: ["It is in the garden", "In the garden it is"] }
       ] },
     { phase: 1, event: "End of Year Party", instruction: "Put the words in order to build each line of the End of Year Party invitation.",
       lines: [
-        { scrambled: ["party", "year", "of", "end", "the", "to", "come", "Please"], answer: "Please come to the end of year party" },
-        { scrambled: ["is", "Thursday", "It", "on"], answer: "It is on Thursday" },
-        { scrambled: ["at", "club", "the", "It", "is"], answer: "It is at the club" }
+        { scrambled: ["party", "year", "of", "end", "the", "to", "come", "Please"],
+          answers: ["Please come to the end of year party", "Come to the end of year party please"] },
+        { scrambled: ["is", "Thursday", "It", "on"],
+          answers: ["It is on Thursday", "On Thursday it is"] },
+        { scrambled: ["at", "club", "the", "It", "is"],
+          answers: ["It is at the club", "At the club it is"] }
       ] },
 
     // --- Phase 2: Fill in the blanks (Levels 6-10) ---
+    // `answers` lists every accepted spelling/value for a blank.
+    // Sentence parts are written in a fixed invitation order so only the blanks change.
     { phase: 2, event: "Success Party", instruction: "Type the missing day, time, or place.",
-      parts: ["Please come to my party. It is on ", " at ", " PM. It is in the ", "."],
-      blanks: [{ answer: "Friday", ph: "day" }, { answer: "6", ph: "time" }, { answer: "park", ph: "place" }] },
+      parts: ["Please come to my party. It is on ", " at ", " PM. It is at the ", "."],
+      blanks: [
+        { answers: ["Friday"], ph: "day" },
+        { answers: ["6", "six"], ph: "time" },
+        { answers: ["park"], ph: "place" }
+      ] },
     { phase: 2, event: "Graduation", instruction: "Type the missing day or place.",
-      parts: ["Please come to my graduation. It is on ", ". It is at ", "."],
-      blanks: [{ answer: "Monday", ph: "day" }, { answer: "school", ph: "place" }] },
+      parts: ["Please come to my graduation. It is on ", ". It is at the ", "."],
+      blanks: [{ answers: ["Monday"], ph: "day" }, { answers: ["school"], ph: "place" }] },
     { phase: 2, event: "Football Match", instruction: "Type the missing day or place.",
       parts: ["Please come to the match. It is on ", ". It is at the ", "."],
-      blanks: [{ answer: "Saturday", ph: "day" }, { answer: "stadium", ph: "place" }] },
+      blanks: [{ answers: ["Saturday"], ph: "day" }, { answers: ["stadium"], ph: "place" }] },
     { phase: 2, event: "BBQ Party", instruction: "Type the missing day or place.",
       parts: ["Please come to our BBQ. It is on ", ". It is in the ", "."],
-      blanks: [{ answer: "Sunday", ph: "day" }, { answer: "garden", ph: "place" }] },
+      blanks: [{ answers: ["Sunday"], ph: "day" }, { answers: ["garden"], ph: "place" }] },
     { phase: 2, event: "Movie Night", instruction: "Type the missing day or place.",
       parts: ["Please come to movie night. It is on ", ". It is at the ", "."],
-      blanks: [{ answer: "Friday", ph: "day" }, { answer: "cinema", ph: "place" }] },
+      blanks: [{ answers: ["Friday"], ph: "day" }, { answers: ["cinema"], ph: "place" }] },
 
     // --- Phase 3: Write the invitation (Levels 11-15) ---
+    // requiredGroups: each group is a list of acceptable words. The text must contain at least
+    // one word from every group, so "come" / "please" phrasing or "Monday" / "on Monday" both work.
+    // Word banks hold only key words and hard-to-spell words. The bank is shuffled on every display.
     { phase: 3, event: "Birthday", instruction: "Read the party details and write your Birthday invitation.",
       stickyNote: "Event: Birthday\nDay: Monday\nPlace: Club",
-      wordBank: ["Please", "come", "to", "my", "birthday", "It", "is", "on", "Monday", "at", "the", "club"],
-      requiredKeywords: ["come", "monday", "club"] },
+      wordBank: ["Please", "come", "birthday", "Monday", "club"],
+      requiredGroups: [["come"], ["monday"], ["club"]] },
     { phase: 3, event: "Pizza Party", instruction: "Read the party details and write your Pizza Party invitation.",
       stickyNote: "Event: Pizza Party\nDay: Thursday\nTime: 7 PM",
-      wordBank: ["Please", "come", "to", "my", "pizza", "party", "It", "is", "on", "Thursday", "at", "7", "PM"],
-      requiredKeywords: ["pizza", "thursday", "7"] },
+      wordBank: ["Please", "come", "pizza", "party", "Thursday", "7", "PM"],
+      requiredGroups: [["pizza"], ["thursday"], ["7"]] },
     { phase: 3, event: "Football Match", instruction: "Read the party details and write your Football Match invitation.",
       stickyNote: "Event: Football Match\nDay: Friday\nPlace: School",
-      wordBank: ["Please", "come", "to", "the", "football", "match", "It", "is", "on", "Friday", "at", "school"],
-      requiredKeywords: ["football", "friday", "school"] },
+      wordBank: ["Please", "come", "football", "match", "Friday", "school"],
+      requiredGroups: [["football"], ["friday"], ["school"]] },
     { phase: 3, event: "Movie Night", instruction: "Read the party details and write your Movie Night invitation.",
       stickyNote: "Event: Movie Night\nDay: Saturday\nPlace: My house",
-      wordBank: ["Please", "come", "to", "movie", "night", "It", "is", "on", "Saturday", "at", "my", "house"],
-      requiredKeywords: ["movie", "saturday", "house"] },
+      wordBank: ["Please", "come", "movie", "night", "Saturday", "house"],
+      requiredGroups: [["movie"], ["saturday"], ["house"]] },
     { phase: 3, event: "Class Party", instruction: "Read the party details and write your Class Party invitation.",
       stickyNote: "Event: Class Party\nDay: Tuesday\nTime: 10 AM",
-      wordBank: ["Please", "come", "to", "the", "class", "party", "It", "is", "on", "Tuesday", "at", "10", "AM"],
-      requiredKeywords: ["class", "tuesday", "10"] }
+      wordBank: ["Please", "come", "class", "party", "Tuesday", "10", "AM"],
+      requiredGroups: [["class"], ["tuesday"], ["10"]] }
   ];
 
   const TOTAL = gameData.length;
@@ -93,10 +118,20 @@ window.initGame = function (stageId) {
     gameVersion: Number(currentStage.dataset.gameVersion || window.GAME_CONTEXT?.gameVersion || 1)
   });
 
+  // Lowercase, strip punctuation, collapse spaces.
   const normalize = str => String(str).toLowerCase()
     .replace(/[.,!?;:'"()\-]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
 
   function say(text) {
     if (window.GameHub && text) window.GameHub.speak(text, 'en-US');
@@ -106,6 +141,13 @@ window.initGame = function (stageId) {
     if (!el) return;
     el.classList.add('shake');
     setTimeout(() => el.classList.remove('shake'), 400);
+  }
+
+  function setHint(text, color) {
+    const hint = currentStage.querySelector('#po-hint');
+    if (!hint) return;
+    hint.textContent = text || '';
+    hint.style.color = color || '';
   }
 
   function markMistake() {
@@ -142,6 +184,12 @@ window.initGame = function (stageId) {
     else alert(msg);
   }
 
+  // Returns true when the attempt matches any accepted answer for this line.
+  function matchesAnyAnswer(attemptText, answers) {
+    const a = normalize(attemptText);
+    return answers.some(ans => normalize(ans) === a);
+  }
+
   // --- Phase 1: lines ---
   function renderLines(r) {
     r.lines.forEach((line, l) => {
@@ -159,28 +207,42 @@ window.initGame = function (stageId) {
   function placeWord(l, i) {
     if (locked || lineDone[l] || lineState[l].includes(i)) return;
     lineState[l].push(i);
+    setHint('');
     renderLines(gameData[levelIndex]);
   }
 
   function removeWord(l, i) {
     if (locked || lineDone[l]) return;
     lineState[l] = lineState[l].filter(x => x !== i);
+    setHint('');
     renderLines(gameData[levelIndex]);
   }
 
+  // A line is only judged once every one of its words has been placed.
+  // Unfinished lines are NOT marked wrong and do NOT count as mistakes.
   function checkLines() {
     if (locked) return;
     const r = gameData[levelIndex];
     const anyPlaced = r.lines.some((_, l) => !lineDone[l] && lineState[l].length > 0);
-    if (!anyPlaced) { shake(currentStage.querySelector('#invite-card')); return; }   // empty check is not a mistake
+    if (!anyPlaced) {
+      shake(currentStage.querySelector('#invite-card'));
+      setHint('Tap the words to start a line.', '#2B6CB0');
+      return;
+    }
 
     let wrong = false;
+    let unfinished = false;
+
     r.lines.forEach((line, l) => {
       if (lineDone[l]) return;
       const row = currentStage.querySelector(`.single-line[data-row="${l}"]`);
-      const attempt = lineState[l].map(i => line.scrambled[i]).join(' ');
       row.classList.remove('correct', 'incorrect');
-      if (normalize(attempt) === normalize(line.answer)) {
+
+      if (lineState[l].length === 0) return;                                            // untouched: skip
+      if (lineState[l].length < line.scrambled.length) { unfinished = true; return; }   // still building: skip
+
+      const attempt = lineState[l].map(i => line.scrambled[i]).join(' ');
+      if (matchesAnyAnswer(attempt, line.answers)) {
         lineDone[l] = true;
         row.classList.add('correct');
       } else {
@@ -189,11 +251,18 @@ window.initGame = function (stageId) {
       }
     });
 
+    if (r.lines.every((_, l) => lineDone[l])) {
+      setHint('');
+      completeLevel(currentStage.querySelector('.lines-container'));
+      return;
+    }
+
     if (wrong) {
       markMistake();
       shake(currentStage.querySelector('#invite-card'));
-    } else {
-      completeLevel(currentStage.querySelector('.lines-container'));
+      setHint('Check the red line and try again.', '#C53030');
+    } else if (unfinished) {
+      setHint('Finish filling every line, then press Check Lines.', '#2B6CB0');
     }
   }
 
@@ -202,11 +271,15 @@ window.initGame = function (stageId) {
     if (locked) return;
     const r = gameData[levelIndex];
     const inputs = [...currentStage.querySelectorAll('.blank-input')];
-    if (inputs.some(inp => !inp.value.trim())) { shake(currentStage.querySelector('.typing-invitation')); return; }   // empty is not a mistake
+    if (inputs.some(inp => !inp.value.trim())) {
+      shake(currentStage.querySelector('.typing-invitation'));
+      return;   // empty is not a mistake
+    }
 
     let wrong = false;
     inputs.forEach((inp, i) => {
-      const ok = inp.value.trim().toLowerCase() === r.blanks[i].answer.toLowerCase();
+      const value = inp.value.trim().toLowerCase();
+      const ok = r.blanks[i].answers.some(a => a.toLowerCase() === value);
       inp.classList.toggle('correct', ok);
       inp.classList.toggle('incorrect', !ok);
       inp.readOnly = ok;
@@ -223,15 +296,21 @@ window.initGame = function (stageId) {
   }
 
   // --- Phase 3: written invitation ---
+  // Accepts any wording as long as every required group is covered and the text is long enough.
   function checkWriting() {
     if (locked) return;
     const r = gameData[levelIndex];
     const textarea = currentStage.querySelector('.invite-textarea');
     const text = textarea.value.toLowerCase();
     if (!text.trim()) { shake(textarea); return; }   // empty is not a mistake
-    const hasKeywords = r.requiredKeywords.every(k => text.includes(k));
-    const enoughWords = text.split(/\s+/).filter(Boolean).length >= 10;
-    if (hasKeywords && enoughWords) {
+
+    const words = normalize(text).split(' ').filter(Boolean);
+    const hasAllGroups = r.requiredGroups.every(group =>
+      group.some(keyword => words.includes(keyword.toLowerCase()))
+    );
+    const enoughWords = words.length >= 8;
+
+    if (hasAllGroups && enoughWords) {
       completeLevel(textarea);
     } else {
       markMistake();
@@ -306,7 +385,8 @@ window.initGame = function (stageId) {
               </div>
             </div>`).join('')}
         </div>
-        <button class="game-btn success check-btn">Check All Lines</button>`;
+        <div class="po-hint" id="po-hint"></div>
+        <button class="game-btn success check-btn">Check Lines</button>`;
     } else if (r.phase === 2) {
       let html = '<div class="typing-invitation">';
       r.parts.forEach((part, i) => {
@@ -318,16 +398,17 @@ window.initGame = function (stageId) {
       html += '</div><button class="game-btn success check-btn">Send Invitation</button>';
       contentHTML = html;
     } else {
+      const bank = shuffle(r.wordBank);
       contentHTML = `
         <div class="sticky-note">
           <div class="sticky-pin">📍</div>
           <h4>Party Details:</h4>
           <pre>${r.stickyNote}</pre>
         </div>
-        <textarea class="invite-textarea" placeholder="Please come to my..." rows="5"></textarea>
+        <textarea class="invite-textarea" placeholder="Write your invitation here..." rows="5"></textarea>
         <div class="word-bank-ref">
-          <span class="wb-label">Word Bank:</span>
-          <div class="wb-chips">${r.wordBank.map(w => `<span class="wb-chip">${w}</span>`).join('')}</div>
+          <span class="wb-label">Key Words:</span>
+          <div class="wb-chips">${bank.map(w => `<span class="wb-chip">${w}</span>`).join('')}</div>
         </div>
         <button class="game-btn success check-btn" style="margin-top:15px;">Send Invitation</button>`;
     }
@@ -356,6 +437,7 @@ window.initGame = function (stageId) {
         .word-chip:hover { background:var(--primary-blue); color:white; transform:translateY(-2px); }
         .word-chip.used { opacity:0.3; pointer-events:none; }
         .word-chip.picked { background:var(--primary-blue); color:white; }
+        .po-hint { min-height:24px; text-align:center; font-weight:700; font-size:0.95rem; margin-top:10px; }
         .typing-invitation { font-size:1.1rem; font-weight:600; color:var(--text-dark); line-height:2.6; }
         .blank-input { display:inline-block; width:110px; margin:0 6px; padding:6px 8px; border:none; border-bottom:3px solid var(--primary-blue); background:rgba(74,144,226,0.1); font-size:1rem; font-weight:700; text-align:center; color:var(--text-dark); outline:none; border-radius:4px 4px 0 0; }
         .blank-input:focus { border-bottom-color:var(--primary-green); background:rgba(72,187,120,0.1); }
@@ -370,7 +452,7 @@ window.initGame = function (stageId) {
         .word-bank-ref { margin-top:15px; padding:10px; background:#F7FAFC; border-radius:8px; }
         .wb-label { font-size:0.8rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px; }
         .wb-chips { display:flex; flex-wrap:wrap; gap:6px; }
-        .wb-chip { font-size:0.8rem; padding:4px 10px; background:white; border:1px solid #CBD5E0; border-radius:12px; color:var(--text-dark); }
+        .wb-chip { font-size:0.9rem; padding:5px 12px; background:white; border:1px solid #CBD5E0; border-radius:12px; color:var(--text-dark); font-weight:600; }
         .envelope-overlay { position:absolute; inset:0; background:rgba(255,255,255,0.95); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:50; border-radius:16px; }
         .envelope-icon { font-size:4rem; animation:flyAway 1.2s ease-in-out forwards; }
         @keyframes flyAway { 0% { transform:scale(0.5) translateY(0); opacity:0; } 30% { transform:scale(1.2) translateY(-10px); opacity:1; } 100% { transform:scale(0.8) translateY(-200px) rotate(15deg); opacity:0; } }

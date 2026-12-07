@@ -8,63 +8,63 @@ window.initGame = function (stageId) {
 
   const gameData = [
     // --- Stage 1: Drag & Build (Levels 1-5) ---
-    { stage: 1, instruction: "Drag the sentences into the right order to build the paragraph.",
+    { stage: 1, routine: "Morning routine", instruction: "Drag the sentences into the right order to build the paragraph.",
       sentences: ["I wake up", "I wash my face", "I eat breakfast", "I go to school"],
       scrambled: ["I eat breakfast", "I go to school", "I wake up", "I wash my face"],
       fullText: "First, I wake up. Then, I wash my face. After that, I eat breakfast. Finally, I go to school." },
-    { stage: 1, instruction: "Drag the sentences into the right order to build the paragraph.",
+    { stage: 1, routine: "After school", instruction: "Drag the sentences into the right order to build the paragraph.",
       sentences: ["I go home", "I eat lunch", "I do my homework", "I play outside"],
       scrambled: ["I do my homework", "I play outside", "I go home", "I eat lunch"],
       fullText: "First, I go home. Then, I eat lunch. After that, I do my homework. Finally, I play outside." },
-    { stage: 1, instruction: "Drag the sentences into the right order to build the paragraph.",
+    { stage: 1, routine: "Night routine", instruction: "Drag the sentences into the right order to build the paragraph.",
       sentences: ["I eat dinner", "I watch TV", "I brush my teeth", "I go to sleep"],
       scrambled: ["I brush my teeth", "I go to sleep", "I eat dinner", "I watch TV"],
       fullText: "First, I eat dinner. Then, I watch TV. After that, I brush my teeth. Finally, I go to sleep." },
-    { stage: 1, instruction: "Drag the sentences into the right order to build the paragraph.",
+    { stage: 1, routine: "Holiday", instruction: "Drag the sentences into the right order to build the paragraph.",
       sentences: ["I wake up late", "I play with my friends", "I read a book", "I sleep early"],
       scrambled: ["I read a book", "I sleep early", "I wake up late", "I play with my friends"],
       fullText: "First, I wake up late. Then, I play with my friends. After that, I read a book. Finally, I sleep early." },
-    { stage: 1, instruction: "Drag the sentences into the right order to build the paragraph.",
+    { stage: 1, routine: "Club day", instruction: "Drag the sentences into the right order to build the paragraph.",
       sentences: ["I pack my bag", "I wear my shoes", "I go to the club", "I play football"],
       scrambled: ["I go to the club", "I play football", "I pack my bag", "I wear my shoes"],
       fullText: "First, I pack my bag. Then, I wear my shoes. After that, I go to the club. Finally, I play football." },
 
     // --- Stage 2: Fill in the Verbs (Levels 6-10) ---
-    { stage: 2, instruction: "Type the missing verb in each blank.",
+    { stage: 2, routine: "Morning routine", instruction: "Type the missing verb in each blank.",
       parts: ["First, I ", " up. Then, I ", " breakfast. Finally, I ", " to school."],
       blanks: [{ a: "wake", h: "🛏️" }, { a: "eat", h: "🍳" }, { a: "go", h: "🏫" }],
       fullText: "First, I wake up. Then, I eat breakfast. Finally, I go to school." },
-    { stage: 2, instruction: "Type the missing verb in each blank.",
+    { stage: 2, routine: "After school", instruction: "Type the missing verb in each blank.",
       parts: ["First, I ", " my hands. Then, I ", " lunch. Finally, I ", " water."],
       blanks: [{ a: "wash", h: "🧼" }, { a: "eat", h: "🥪" }, { a: "drink", h: "💧" }],
       fullText: "First, I wash my hands. Then, I eat lunch. Finally, I drink water." },
-    { stage: 2, instruction: "Type the missing verb in each blank.",
+    { stage: 2, routine: "Night routine", instruction: "Type the missing verb in each blank.",
       parts: ["First, I ", " my homework. Then, I ", " my bag. Finally, I ", "."],
       blanks: [{ a: "do", h: "📝" }, { a: "pack", h: "🎒" }, { a: "sleep", h: "🛌" }],
       fullText: "First, I do my homework. Then, I pack my bag. Finally, I sleep." },
-    { stage: 2, instruction: "Type the missing verb in each blank.",
+    { stage: 2, routine: "Holiday", instruction: "Type the missing verb in each blank.",
       parts: ["First, I ", " to the park. Then, I ", " football. Finally, I ", " home."],
       blanks: [{ a: "go", h: "🌳" }, { a: "play", h: "⚽" }, { a: "go", h: "🏠" }],
       fullText: "First, I go to the park. Then, I play football. Finally, I go home." },
-    { stage: 2, instruction: "Type the missing verb in each blank.",
+    { stage: 2, routine: "Night routine", instruction: "Type the missing verb in each blank.",
       parts: ["First, I ", " a book. Then, I ", " my teeth. Finally, I ", "."],
       blanks: [{ a: "read", h: "📖" }, { a: "brush", h: "🪥" }, { a: "sleep", h: "🛌" }],
       fullText: "First, I read a book. Then, I brush my teeth. Finally, I sleep." },
 
     // --- Stage 3: Write the Paragraph (Levels 11-15) ---
-    { stage: 3, instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
+    { stage: 3, routine: "Morning routine", instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
       images: ["🛏️", "🍳", "🏫"], verbs: ["wake", "eat", "go"],
       fullText: "First, I wake up. Then, I eat breakfast. Finally, I go to school." },
-    { stage: 3, instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
+    { stage: 3, routine: "Daily routine", instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
       images: ["🧼", "🥪", "🪥"], verbs: ["wash", "eat", "brush"],
       fullText: "First, I wash my hands. Then, I eat lunch. Finally, I brush my teeth." },
-    { stage: 3, instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
+    { stage: 3, routine: "Holiday", instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
       images: ["⚽", "📖", "🛌"], verbs: ["play", "read", "sleep"],
       fullText: "First, I play football. Then, I read a story. Finally, I sleep." },
-    { stage: 3, instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
+    { stage: 3, routine: "After school", instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
       images: ["🧹", "📚", "📺"], verbs: ["tidy", "study", "watch"],
       fullText: "First, I tidy my room. Then, I study. Finally, I watch TV." },
-    { stage: 3, instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
+    { stage: 3, routine: "Club day", instruction: "Look at the pictures and write a paragraph with First, Then, and Finally.",
       images: ["🏟️", "🏊", "🏠"], verbs: ["go", "swim", "go"],
       fullText: "First, I go to the club. Then, I swim. Finally, I go home." }
   ];
@@ -75,6 +75,7 @@ window.initGame = function (stageId) {
   let score = 0;
   let built = [];                            // stage 1: sentences placed so far
   let locked = false;                        // true while a level is being completed
+  let transitionId = 0;                      // invalidates a pending level change (e.g. when Next is pressed)
 
   const tracker = () => (window.GameHub && window.GameHub.tracking) || null;
   tracker()?.start({
@@ -99,11 +100,34 @@ window.initGame = function (stageId) {
     if (window.GameHub) window.GameHub.playSound("wrong");
   }
 
-  // delay: how long to wait before moving on (longer when a paragraph is read aloud)
-  function completeLevel(anchor, delay = 800) {
+  // Resolves once the spoken text has had time to finish.
+  // Recorded clips can't be detected, so a word-based minimum is used as well.
+  // Speech synthesis is polled so the screen never changes while the voice is still speaking.
+  function waitForSpeech(text, minDelay, id) {
+    const words = String(text || "").split(/\s+/).filter(Boolean).length;
+    const minMs = Math.max(minDelay, words * 450 + 600);
+    const maxMs = minMs + 6000;
+    const start = Date.now();
+
+    return new Promise(resolve => {
+      const check = () => {
+        if (id !== transitionId) return resolve(false);          // cancelled by Next/Previous
+        const elapsed = Date.now() - start;
+        const synthBusy = !!(window.speechSynthesis && window.speechSynthesis.speaking);
+        if (elapsed >= maxMs || (elapsed >= minMs && !synthBusy)) return resolve(true);
+        setTimeout(check, 100);
+      };
+      setTimeout(check, 150);
+    });
+  }
+
+  // Scores the level, reads the paragraph aloud, and only then moves to the next screen
+  function completeLevel(anchor, readText, minDelay = 800) {
     if (locked) return;
     locked = true;
     score += POINTS_PER_LEVEL;
+    const id = ++transitionId;
+
     if (window.GameHub) {
       window.GameHub.playSound("correct");
       if (anchor) {
@@ -111,13 +135,17 @@ window.initGame = function (stageId) {
         window.GameHub.triggerVFX(rect.left + rect.width / 2, rect.top + rect.height / 2);
       }
     }
-    setTimeout(() => {
+
+    if (readText) say(readText);
+
+    waitForSpeech(readText, minDelay, id).then(ok => {
+      if (!ok) return;
       if (levelIndex >= TOTAL - 1) tracker()?.finish();
       else tracker()?.flush();
       levelIndex++;
       if (levelIndex >= TOTAL) finishGame();
       else renderLevel(currentStage);
-    }, delay);
+    });
   }
 
   function finishGame() {
@@ -138,8 +166,7 @@ window.initGame = function (stageId) {
     card.classList.add("used");
     built.push(card.dataset.text);
     if (built.length === r.sentences.length) {
-      say(r.fullText);
-      completeLevel(slot, 1500);
+      completeLevel(slot, r.fullText, 1500);
     }
   }
 
@@ -219,8 +246,7 @@ window.initGame = function (stageId) {
       markMistake();
       return;
     }
-    say(r.fullText);
-    completeLevel(stage.querySelector("#dr-text-display"), 1500);
+    completeLevel(stage.querySelector("#dr-text-display"), r.fullText, 1500);
   }
 
   function setupStage2(stage) {
@@ -240,8 +266,7 @@ window.initGame = function (stageId) {
     const hasTransitions = transitions.slice(0, 1).concat(["then", "finally"]).every(t => text.includes(t.replace(",", "")));
     const hasVerbs = r.verbs.every(v => text.includes(v));
     if (hasTransitions && hasVerbs && text.length > 15) {
-      say(r.fullText);
-      completeLevel(textarea, 1500);
+      completeLevel(textarea, r.fullText, 1500);
     } else {
       markMistake();
       bounce(textarea);
@@ -306,6 +331,7 @@ window.initGame = function (stageId) {
         .dr-header-right { display: flex; align-items: center; gap: 12px; }
         .dr-round { font-weight: 700; color: var(--text-muted); font-size: 0.9rem; }
         .dr-stage-name { font-size: 0.8rem; color: var(--text-muted); }
+        .dr-routine { width: 100%; max-width: 600px; text-align: center; background: var(--primary-blue); color: white; font-weight: 800; font-size: 1.3rem; padding: 12px 20px; border-radius: 50px; box-shadow: 0 4px 0 #2b6cb0; letter-spacing: 0.02em; }
         .listen-btn { background: var(--primary-blue); border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: white; transition: var(--transition); }
         .listen-btn:hover { transform: scale(1.1); background: #357ABD; }
         .dr-paragraph { width: 100%; max-width: 600px; background: #F8FAFC; border: 2px solid #E2E8F0; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; min-height: 120px; }
@@ -348,6 +374,7 @@ window.initGame = function (stageId) {
             <button class="listen-btn gemoji" title="Listen">🔊</button>
           </div>
         </div>
+        <div class="dr-routine">${r.routine}</div>
         <div style="width:100%; max-width:600px; display:flex; flex-direction:column; align-items:center; gap:15px;">
           ${specificHTML}
         </div>
@@ -365,6 +392,8 @@ window.initGame = function (stageId) {
 
   // Skip (used by the hub's Next button): moves on without points
   function nextRound() {
+    transitionId++;                       // cancel any pending automatic advance
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (levelIndex < TOTAL - 1) {
       levelIndex++;
       renderLevel(currentStage);

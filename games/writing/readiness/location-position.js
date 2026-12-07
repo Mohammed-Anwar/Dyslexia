@@ -7,7 +7,7 @@ window.initGame = function (stageId) {
   // stage = level (1-3) | desc = spoken instruction | hl = highlighted word
   // drag = moving emoji | anchor = fixed emoji | mode = placement rule
   const gameData = [
-    { stage: 1, desc: "Drag the apple to be ON the table.", hl: "ON", drag: "🍎", anchor: "🪑", mode: "on" },
+    { stage: 1, desc: "Drag the apple to be ON the chair.", hl: "ON", drag: "🍎", anchor: "🪑", mode: "on" },
     { stage: 1, desc: "Drag the ball to be UNDER the chair.", hl: "UNDER", drag: "⚽", anchor: "🪑", mode: "under" },
     { stage: 1, desc: "Drag the toy to be INSIDE the box.", hl: "INSIDE", drag: "🧸", anchor: "📦", mode: "inside" },
     { stage: 1, desc: "Drag the cat to be NEXT TO the bed.", hl: "NEXT TO", drag: "🐱", anchor: "🛏️", mode: "next_to" },
@@ -27,6 +27,12 @@ window.initGame = function (stageId) {
   // One slot per level (stage). Never shown in the UI.
   const mistakes = new Array(gameData.length).fill(0);
   const POINTS_PER_LEVEL = 100, COST_PER_MISTAKE = 10;
+
+  // Z-index values used for the "behind" round.
+  // The tree must always stay above the dragged image, even while it is being dragged
+  // (dragging raises the image to Z_DRAG). Z_TREE_BEHIND > Z_DRAG keeps the dog partly hidden.
+  const Z_DRAG = 50;
+  const Z_TREE_BEHIND = 100;
 
   let levelIndex = 0;
 
@@ -84,7 +90,7 @@ window.initGame = function (stageId) {
       down = true;
       sx = e.clientX - dx; sy = e.clientY - dy;
       el.setPointerCapture(e.pointerId);
-      el.style.zIndex = "50";
+      el.style.zIndex = String(Z_DRAG);
     });
     el.addEventListener("pointermove", e => {
       if (!down) return;
@@ -164,12 +170,18 @@ window.initGame = function (stageId) {
         <div class="anchor-item anchor-twin-left anchor-back gemoji">${round.anchor}</div>
         <div class="anchor-item anchor-twin-right anchor-back gemoji">${round.anchor}</div>
         <div class="drag-item drag-front gemoji" id="lp-star">${round.drag}</div>`;
+    } else if (round.mode === "behind") {
+      // The tree sits above the dog at all times (inline z-index beats the dragging z-index),
+      // so when the dog is dropped behind it, it appears partly hidden.
+      arena.className = "lp-arena";
+      arenaHTML = `
+        <div class="anchor-item anchor-front gemoji" id="anchor-main" style="z-index:${Z_TREE_BEHIND};">${round.anchor}</div>
+        <div class="drag-item drag-back gemoji" id="lp-star">${round.drag}</div>`;
     } else {
       arena.className = "lp-arena";
-      const behind = round.mode === "behind";
       arenaHTML = `
-        <div class="anchor-item ${behind ? "anchor-front" : "anchor-back"} gemoji" id="anchor-main">${round.anchor}</div>
-        <div class="drag-item ${behind ? "drag-back" : "drag-front"} gemoji" id="lp-star">${round.drag}</div>`;
+        <div class="anchor-item anchor-back gemoji" id="anchor-main">${round.anchor}</div>
+        <div class="drag-item drag-front gemoji" id="lp-star">${round.drag}</div>`;
     }
     arena.innerHTML = arenaHTML;
 

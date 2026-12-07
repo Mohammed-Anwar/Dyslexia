@@ -14,7 +14,7 @@ window.initGame = function (stageId) {
       input: { type: "text", placeholder: "Your name..." } },
     { stage: 1, icon: "🎂", title: "My Explorer ID", instruction: "Arrange the words, then type your age.",
       target: ["I", "am"], scrambled: ["am", "I"],
-      input: { type: "text", placeholder: "e.g. 8", suffix: "years old." } },
+      input: { type: "text", placeholder: "e.g. 10", suffix: "years old.", inline: true } },
     { stage: 1, icon: "🎨", title: "My Explorer ID", instruction: "Arrange the words, then choose your hobby.",
       target: ["My", "favorite", "hobby", "is"], scrambled: ["hobby", "My", "is", "favorite"],
       input: { type: "choice", options: ["reading", "drawing", "swimming"] } },
@@ -52,7 +52,7 @@ window.initGame = function (stageId) {
       targetSentence: "Her favorite color is pink", wordBank: ["favorite", "Her", "He", "color", "pink", "is"] },
     { stage: 3, icon: "👧", title: "Friend's ID: Sara", factFile: SARA, activeField: "pet",
       instruction: "Look at Sara's fact file, then type a sentence about her pet.",
-      targetSentence: "She has a small cat", wordBank: ["a cat", "has", "She", "His", "small"] }
+      targetSentence: "She has a small cat", wordBank: ["a", "cat", "has", "She", "His", "small"] }
   ];
 
   const TOTAL = gameData.length;
@@ -150,6 +150,14 @@ window.initGame = function (stageId) {
 
     if (r.stage === 1 && built.length === r.target.length) {
       const area = currentStage.querySelector('#answer-area');
+
+      // Inline levels (age): hide the word pool and show the words as the start of the sentence
+      if (r.input.type === 'text' && r.input.inline) {
+        currentStage.querySelector('#build-zone').style.display = 'none';
+        currentStage.querySelector('#word-pool').style.display = 'none';
+        currentStage.querySelector('#prefix-text').textContent = r.target.join(' ');
+      }
+
       area.style.display = 'flex';
       const input = currentStage.querySelector('#text-input');
       if (input) setTimeout(() => input.focus(), 100);
@@ -169,6 +177,7 @@ window.initGame = function (stageId) {
   }
 
   function pickChoice(chip) {
+    if (locked) return;
     chip.classList.add('picked');
     completeLevel(chip);
   }
@@ -227,7 +236,8 @@ window.initGame = function (stageId) {
     else checkWritten();
   }
 
-  // --- Clicks (delegated once; the stage element persists between levels) ---
+  // --- Clicks (delegated once; the stage element persists between levels).
+  // Choice buttons get their own listeners in renderLevel, so they never depend on this handler.
   currentStage.addEventListener('click', e => {
     if (locked) return;
     const r = gameData[levelIndex];
@@ -242,8 +252,6 @@ window.initGame = function (stageId) {
       if (r.stage === 2) removeBuilt(Number(builtEl.dataset.k));
       return;
     }
-    const choice = e.target.closest('.choice-chip');
-    if (choice) { pickChoice(choice); return; }
     const wb = e.target.closest('.wb-chip');
     if (wb) appendWord(wb.dataset.word);
   });
@@ -257,20 +265,33 @@ window.initGame = function (stageId) {
 
     let body = '';
     if (r.stage === 1) {
+      let answer;
+      if (r.input.type === 'text' && r.input.inline) {
+        answer = `
+          <div class="inline-row">
+            <span class="prefix-text" id="prefix-text"></span>
+            <input type="text" id="text-input" class="text-input inline-input" placeholder="${r.input.placeholder}" autocomplete="off">
+            <span class="suffix">${r.input.suffix}</span>
+          </div>
+          <button class="game-btn success" id="check-btn">Check Answer</button>`;
+      } else if (r.input.type === 'text') {
+        answer = `
+          <div class="text-row">
+            <input type="text" id="text-input" class="text-input" placeholder="${r.input.placeholder}" autocomplete="off">
+            ${r.input.suffix ? `<span class="suffix">${r.input.suffix}</span>` : ''}
+          </div>
+          <button class="game-btn success" id="check-btn">Check Answer</button>`;
+      } else {
+        answer = `<div class="pool">${r.input.options.map(o =>
+          `<button type="button" class="chip choice-chip" data-value="${o}">${o}</button>`).join('')}</div>`;
+      }
+
       body = `
         <div class="build-zone" id="build-zone"></div>
-        <div class="pool">
+        <div class="pool" id="word-pool">
           ${r.scrambled.map((w, i) => `<button class="chip pool-chip" data-idx="${i}">${w}</button>`).join('')}
         </div>
-        <div class="answer-area" id="answer-area">
-          ${r.input.type === 'text'
-            ? `<div class="text-row">
-                 <input type="text" id="text-input" class="text-input" placeholder="${r.input.placeholder}" autocomplete="off">
-                 ${r.input.suffix ? `<span class="suffix">${r.input.suffix}</span>` : ''}
-               </div>
-               <button class="game-btn success" id="check-btn">Check Answer</button>`
-            : `<div class="pool">${r.input.options.map(o => `<button class="chip choice-chip">${o}</button>`).join('')}</div>`}
-        </div>`;
+        <div class="answer-area" id="answer-area">${answer}</div>`;
     } else if (r.stage === 2) {
       body = `
         <div class="build-zone" id="build-zone"></div>
@@ -319,12 +340,16 @@ window.initGame = function (stageId) {
         .chip:hover { background:#EBF8FF; transform:translateY(-2px); }
         .chip.used { opacity:0.3; pointer-events:none; }
         .chip.picked { background:var(--primary-green); color:white; border-color:var(--primary-green); }
-        .answer-area { width:100%; display:none; flex-direction:column; align-items:center; gap:10px; }
+        .answer-area { width:100%; display:none; flex-direction:column; align-items:center; gap:14px; }
         .text-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; }
+        .inline-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; font-size:1.3rem; font-weight:700; color:var(--text-dark); }
+        .prefix-text { white-space:nowrap; }
+        .inline-input { width:110px; padding:10px; font-size:1.2rem; border:2px solid var(--primary-blue); border-radius:12px; text-align:center; font-weight:700; outline:none; user-select:text; -webkit-user-select:text; }
+        .inline-input:focus { border-color:var(--primary-green); box-shadow:0 0 0 4px rgba(72,187,120,0.2); }
         .text-input { width:100%; max-width:360px; padding:14px; font-size:1.1rem; border:2px solid var(--primary-blue); border-radius:12px; text-align:center; font-weight:600; outline:none; user-select:text; -webkit-user-select:text; }
         .text-input.wide { max-width:100%; font-size:1.2rem; }
         .text-input:focus { border-color:var(--primary-green); box-shadow:0 0 0 4px rgba(72,187,120,0.2); }
-        .suffix { font-size:1.1rem; font-weight:700; color:var(--text-dark); }
+        .suffix { font-size:1.1rem; font-weight:700; color:var(--text-dark); white-space:nowrap; }
         .fact-file { width:100%; max-width:340px; background:#F8FAFC; border:2px solid #E2E8F0; border-radius:16px; padding:14px; display:flex; flex-direction:column; gap:6px; }
         .fact-row { display:flex; justify-content:space-between; padding:6px 12px; border-radius:8px; color:var(--text-muted); font-weight:600; }
         .fact-row.active { background:#EBF8FF; color:var(--primary-blue); border:2px solid var(--primary-blue); font-weight:800; }
@@ -360,6 +385,14 @@ window.initGame = function (stageId) {
 
     const clearBtn = stage.querySelector('#clear-btn');
     if (clearBtn) clearBtn.onclick = () => { textInput.value = ''; textInput.focus(); };
+
+    // Choice buttons get a direct listener, so picking hobby / color / food always registers
+    stage.querySelectorAll('.choice-chip').forEach(chip => {
+      chip.addEventListener('click', e => {
+        e.stopPropagation();
+        pickChoice(chip);
+      });
+    });
 
     renderBuild();
     if (r.stage === 3) setTimeout(() => textInput && textInput.focus(), 100);
